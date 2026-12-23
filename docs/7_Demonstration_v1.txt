@@ -1,0 +1,174 @@
+7_Demonstration_v1.txt
+Repository: canonical-transform-atlas - Version 1 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Demonstration is the plan for showing the finished Canonical Transform Atlas at work, so that anyone can see what it does without reading its code.
+
+Everything in this document is planned and nothing has been done, because the tool has not been built.
+
+WORDS TO KNOW
+
+• Demonstration - a showing of what a finished tool can do, which must be honest and reproducible.
+
+• Atlas - the catalog of approved preprocessing patterns, held as text files.
+
+• Starter atlas - the small sample atlas of about forty entries that ships with the tool for demonstrations.
+
+• Manifest - a file in which a project lists its pipelines and the patterns they use.
+
+• Modality - the kind of data a pattern handles: tabular, text, audio, image, or video.
+
+• Skew - a mismatch between how data is prepared in training and in serving.
+
+• Waiver - a written, time-limited permission to keep using a pattern that would otherwise be flagged.
+
+• Exit code - the small number a program hands back to say how it ended, where zero means success.
+
+• Continuous integration - an automatic check that runs every time someone proposes a change to shared code.
+
+• Platform types - open source software on the user's own machines, Google Cloud Platform, Amazon Web Services, and Microsoft Azure.
+
+• Representational State Transfer (REST) interface - a standard way for programs to call a service over the web.
+
+WHAT THE DEMONSTRATION IS FOR
+
+• The shape of this demonstration is a Minimum Viable Product, meaning the smallest complete thing the tool can do from end to end, followed by a reproducibility check across platforms.
+
+• It answers the plain question of what the tool can do for a team that wants one approved way to prepare data.
+
+• It will be judged against the four success criteria in the Definition, and the results will be written in the Completion document.
+
+THE SAMPLE DATA, PLANNED
+
+• The starter atlas will contain entries such as tabular_numeric_standardization, tabular_missing_value_imputation, tabular_categorical_vocabulary_encoding, text_tokenization_frozen_vocabulary, audio_resampling_and_mel_spectrogram, image_resize_fixed_interpolation, and video_frame_sampling.
+
+• Each entry will name an owner team, a canonical implementation reference, known skew risks, and review questions.
+
+• One entry will be deprecated with a named replacement, and one will be unapproved, so that the checks have something to find.
+
+• A sample project manifest will reference a clean set of patterns, and a second one will reference a deprecated pattern, an unapproved pattern, and a missing pattern.
+
+SCENARIO: OPEN SOURCE SOFTWARE ON A LAPTOP, PLANNED
+
+• Setup: download the one program file, point it at the starter atlas folder on the local disk, and create no account.
+
+• Search step: run search for the tabular modality and the missing_values problem, and the expected output is a list in which tabular_missing_value_imputation comes first with its owner team shown.
+
+• Match step: run match with the description that the team fills empty age values with the column average computed over whatever data is being served, and the expected output is a matched status with tabular_missing_value_imputation as the best match.
+
+• The match step also shows the known skew risk that statistics computed at serving time differ from those used in training, and it explains the score by listing the matched words.
+
+• Checklist step: run checklist for the tabular and text modalities, and the expected output is a Markdown file with a section for each modality and a list of review items without duplicates.
+
+• Bad manifest step: run validate_references on the bad manifest, and the expected output is a report with three errors, one for the deprecated pattern naming its replacement, one for the unapproved pattern, and one for the missing pattern, and the exit code is 1.
+
+• Clean manifest step: run it on the clean manifest, and the expected output is a pass verdict with exit code 0.
+
+• Success check: the outputs match the golden files, and a newcomer reaches the first search answer in under five minutes.
+
+SCENARIO: WAIVERS AND DATES, PLANNED
+
+• Setup: add a waiver to the bad manifest for the deprecated pattern, with an owner, a reason, and an expiry date thirty days away, and run with a fixed as_of_date.
+
+• Expected output: the deprecated finding is shown as waived with the owner and expiry, and the verdict still fails because the other two errors remain.
+
+• Then run with an as_of_date after the expiry, and the expected output is a waiver_expired error and the deprecated error returning.
+
+• Success check: the same fixed date gives the same output every time, which shows reproducibility.
+
+SCENARIO: GOOGLE CLOUD PLATFORM, PLANNED
+
+• Setup: place the starter atlas in a Google Cloud Storage bucket and run the program in a Google Cloud Build step with the atlas location written as a gs:// address.
+
+• Expected output: the same search, match, checklist, and validate_references results as on the laptop, written to a gs:// output location.
+
+• Success check: the output files are byte-identical to the laptop outputs, which is shown by comparing their hashes.
+
+SCENARIO: AMAZON WEB SERVICES, PLANNED
+
+• Setup: place the starter atlas in an Amazon Simple Storage Service bucket and run the program in an AWS CodeBuild project with an s3:// atlas location.
+
+• Expected output: the same results as on the laptop, written to an s3:// output location.
+
+• Success check: the output hashes equal the laptop hashes.
+
+SCENARIO: MICROSOFT AZURE, PLANNED
+
+• Setup: place the starter atlas in Azure Blob Storage and run the program in an Azure Pipelines job with an abfss:// atlas location.
+
+• Expected output: the same results as on the laptop, written to an abfss:// output location.
+
+• Success check: the output hashes equal the laptop hashes.
+
+SCENARIO: THE STALE DOCUMENTATION GUARD, PLANNED
+
+• Setup: run verify_implementations against a sample repository whose tag has been moved to a new commit.
+
+• Expected output: an implementation_tag_moved error for that entry, a pass for the untouched entries, and exit code 1.
+
+• Then run with run_tests against a sample repository whose tests fail, and the expected output is implementation_tests_failed.
+
+• Success check: each planted fault is found and no clean entry is flagged.
+
+SCENARIO: THE READ-ONLY SERVICE AND A LIBRARY, PLANNED
+
+• Setup: start the serve command on the local machine with a token and call the match path from a short Python program using the thin Python library.
+
+• Expected output: the same match result document that the command printed, showing that the library adds no logic of its own.
+
+• Success check: the Python library passes the whole conformance suite and its answer equals the command-line answer.
+
+SCENARIO: THE OWNERSHIP MAP, PLANNED
+
+• Setup: run ownership_map with the DOT output on the starter atlas and draw it with an open graph tool.
+
+• Expected output: a picture with one node per team and per entry and a line from each team to the patterns it owns.
+
+• Success check: every entry has exactly one owner in the picture.
+
+MAPPING TO THE SUCCESS CRITERIA
+
+• Matching quality is checked by running the forty planned descriptions and counting how many put the right entry in the top three results, and the target is nine out of ten.
+
+• Bad reference detection is checked by running the thirty planned manifests, and the target is that every planted fault is caught and no clean manifest fails.
+
+• Platform identity is checked by comparing output hashes across the four platform types, and the target is that all of them are identical.
+
+• First answer in five minutes is checked by timing a newcomer who has never seen the tool, and the target is under five minutes.
+
+THE STORY TOLD TO THE WORLD
+
+• The story is that teams keep rewriting the same data preparation steps, the copies drift apart, and models quietly get worse, and a small reviewed catalog can stop that.
+
+• The announcement will show the single-sentence essence, the starter atlas, and the checklist a reviewer gets in seconds.
+
+• It will say plainly what the tool does not do, which is measure data, read saved models, or touch production traffic.
+
+• It will report the real platform results, and any platform not yet tested will be named as untested.
+
+• It will point to the scientific paper that announces the tool, which will be written after the documentation and the first release.
+
+HONEST LIMITS
+
+• The demonstration will use a starter atlas, so it proves the tool works, and it does not prove that any real organization's patterns are good.
+
+• Matching quality is measured on descriptions written for the test, and real teammates may phrase things differently.
+
+• Cloud runs prove portability only for the services and regions tried.
+
+• A viewer should not conclude that the tool prevents skew, only that it makes the approved patterns and the retired ones easy to see and check.
+
+DEMONSTRATION GATE CHECKLIST
+
+• The demonstration runs honestly on all four platform types, and each result is recorded - planned, not done.
+
+• A skeptic can reproduce it from the repository with the fixed dates and the fixed atlas - planned, not done.
+
+• Results are compared with the success criteria in the Definition - planned, not done.
+
+• The limits are written down - done in the honest limits above, as a plan.
+
+DEMONSTRATION CHANGE LOG
+
+• 2026-12-23: This is the first version of the Demonstration, and it records a plan only.

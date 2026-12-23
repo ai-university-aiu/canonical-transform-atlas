@@ -1,0 +1,142 @@
+1_Definition_v1.txt
+Repository: canonical-transform-atlas - Version 1 - 2026-12-23
+
+THE ONE-SENTENCE ESSENCE
+
+Canonical Transform Atlas is a searchable, version-controlled catalog of approved preprocessing patterns that tells every team which pattern to use, who owns it, how it usually goes wrong, and which pipelines still point at a pattern that is no longer approved.
+
+WORDS TO KNOW
+
+• Preprocessing - the cleaning and reshaping of raw data, such as filling gaps or resizing pictures, that happens before a machine learning model sees the data.
+
+• Transformation - one preprocessing step, for example scaling a number column so its average is zero.
+
+• Canonical - the single approved, reference way of doing a given transformation.
+
+• Pattern - a named, documented recipe for one kind of transformation, together with where its approved code lives.
+
+• Atlas - the whole catalog of patterns, held as ordinary text files.
+
+• Modality - the kind of data a pattern handles, which is one of tabular, text, audio, image, or video.
+
+• Skew - a mismatch between how data was prepared when the model was trained and how it is prepared when the model is used, which quietly makes predictions worse.
+
+• Manifest - a small file in which a project lists the pipelines and transformations it uses.
+
+• Deprecated - officially retired, so that it should no longer be used in new work.
+
+• Open Source Software (OSS) - software whose code anyone may read, run, and change.
+
+• JavaScript Object Notation (JSON) - a plain-text format for structured data that almost every programming language can read.
+
+• Static Analysis Results Interchange Format (SARIF) - an open file format that code-review and build systems use to show findings next to the lines they concern.
+
+• Continuous integration - an automatic check that runs every time someone proposes a change to shared code.
+
+WHAT IT IS
+
+• Canonical Transform Atlas is a catalog, a specification registry, and a review-checklist generator for modality-specific preprocessing patterns.
+
+• Every entry in the atlas names one approved pattern, points to its canonical implementation at an exact version, lists its known skew risks, and carries the questions a reviewer should ask.
+
+• Every entry also names the team that owns it, so that the question of who owns the canonical transformation always has an answer.
+
+• The atlas answers a teammate's plain-language description of a preprocessing setup with the closest approved pattern and the skew failures that pattern is known for.
+
+• The atlas compiles tailored pre-training review checklists from the modalities that a project actually uses.
+
+• The atlas checks a project manifest and flags every pipeline that points at a pattern that is missing, deprecated, or not approved.
+
+• The atlas is one Rust program that runs on a laptop, in a build pipeline, or as a small service, and it gives the same answers everywhere.
+
+WHAT IT IS NOT
+
+• It does not compute runtime statistics of any kind, so it never measures how data actually looks in training or serving.
+
+• It does not open or parse saved machine learning models.
+
+• It does not block production traffic, because it is a reference and a review aid and never a gate that sits in the live request path.
+
+• It does not hold the canonical code itself, because it only points at the code in its own repository by exact version.
+
+• It does not run, schedule, or repair data pipelines.
+
+• It does not use hidden scoring such as learned embeddings, so every match it makes can be explained in plain words.
+
+• It does not write to the atlas on its own, because the atlas changes only through reviewed edits to text files.
+
+• It does not need any cloud account, and it does not depend on any one vendor's service.
+
+GUIDING PRINCIPLES
+
+• One approved answer per transformation - when a team asks how to do a preprocessing step, the atlas gives a single named pattern rather than a menu of opinions.
+
+• Every decision is explainable - a match, a checklist item, or a violation always comes with the plain-English reason it was produced.
+
+• The atlas is text in version control - patterns are reviewed, dated, and attributable like any other code change.
+
+• Same input, same answer, on every platform - results never depend on the machine, the clock, or the cloud the tool runs on.
+
+• Fail visibly, never silently - a reference the tool cannot resolve is reported, never skipped.
+
+• Stand alone - the tool shares no library with any other tool and needs no other tool to do its work.
+
+• Open formats only - everything the tool writes for a person or another program is JSON, DOT, SARIF, Markdown, or HTML.
+
+WHO USES IT AND THE PROBLEM IT SOLVES
+
+• Machine learning engineers use it to pick the approved pattern before writing a new transformation.
+
+• Reviewers use it to turn a pull request into a short, specific checklist instead of relying on memory.
+
+• Students and new team members use it as a study guide that explains what each pattern is and how it goes wrong.
+
+• Platform and governance teams use it to see which team owns each canonical transformation and which pipelines still depend on retired patterns.
+
+• The problem is that teams copy preprocessing logic from one project to the next, the copies drift apart, and the resulting skew between training and serving is hard to see.
+
+• Without an atlas, the knowledge of which recipe is approved lives in a few people's heads and in wiki pages that go stale.
+
+• With an atlas, that knowledge is searchable, owned, versioned, and checked automatically.
+
+SUCCESS CRITERIA
+
+• A reviewer can describe a preprocessing setup in a sentence or two and see the correct approved pattern among the top three results for at least nine out of ten of the planned conformance descriptions.
+
+• Every planted bad reference in the conformance suite, meaning every missing, deprecated, or unapproved pattern, is caught, and no clean manifest is wrongly failed.
+
+• The same conformance inputs produce byte-for-byte identical outputs on open source software, Google Cloud Platform, Amazon Web Services, and Microsoft Azure.
+
+• A newcomer can install the single program and get a first answer from the starter atlas in under five minutes, with no account and no configuration.
+
+BOLD DECISIONS AND THE ALTERNATIVES REJECTED
+
+• The atlas is a folder of text files in a Git repository, and the rejected alternative is a database service, because files give review history, offline use, and portability for free.
+
+• Matching uses transparent word-based scoring with whole-number arithmetic, and the rejected alternative is learned text embeddings, because embeddings cannot be explained and can differ between machines.
+
+• The atlas points at canonical code by repository location and version tag, and the rejected alternative is copying the code into the atlas, because a copy would itself drift.
+
+• The tool is read-only toward the atlas and toward production, and the rejected alternative is an interactive editor, because editing belongs in ordinary reviewed commits.
+
+• The core is written once in Rust, and the rejected alternative is a separate implementation per language, because near-copies are the very mismatch problem this family of tools exists to catch.
+
+THE CONCEPTUAL OWNER
+
+• The conceptual owner is the Owner of the six primitives, D. R. Dison, who approves any change to this Definition.
+
+DEFINITION REFLECTION
+
+• This concept was chosen over a neighboring one, a general documentation wiki, because a wiki cannot be checked by a machine, whereas an atlas can be validated, searched, and compared against manifests.
+
+• The bet being made is that a small, strict, reviewed catalog will be used more than a large, loose one.
+
+• The concept would be proven wrong if teams routinely bypass the atlas because matching is too weak to find the right pattern, or if entries go stale faster than they are verified.
+
+• The choice not to build is a runtime monitor, a model parser, or a code fingerprinter, since those would make the tool a different thing.
+
+• The problem is wicked, which means it will shift as teams use the atlas, so the matching rules and checklist shapes are expected to change through the change log below.
+
+DEFINITION CHANGE LOG
+
+• 2026-12-23: This is the first version of the Definition, written before any other document of this tool, with no earlier version to compare against.
