@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "modality_missing",
+    "error_kind": "usage_error",
+    "location": "command_line",
+    "message": "Give --modalities or --manifest_location.",
+    "remediation": "Check the option names and values against the command description."
+  },
+  "schema_version": "1.0.0"
+}

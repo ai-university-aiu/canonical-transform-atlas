@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "alternates": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "best_match": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "match_status": {
+      "enum": [
+        "matched",
+        "ambiguous",
+        "no_match"
+      ]
+    },
+    "schema_version": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "match_status",
+    "best_match",
+    "alternates",
+    "explanation"
+  ],
+  "title": "match_result",
+  "type": "object"
+}

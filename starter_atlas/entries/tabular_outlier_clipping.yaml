@@ -1,0 +1,21 @@
+pattern_identifier: tabular_outlier_clipping
+name: "Outlier Clipping"
+modality: tabular
+summary: "Limits numeric values to a lower and an upper bound taken from percentiles of the training data. The bounds are frozen and reused in serving."
+aliases: ["winsorizing", "clip extreme values", "cap outliers"]
+problem_tags: ["outliers", "numeric_columns"]
+owner_team: data_platform_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.3
+  commit_hash: 0cbad23cd0a0e5baadcbe446782b80e33ff8b1a9
+implementation_test_command: "cargo test --test tabular_outlier_clipping"
+known_skew_risks:
+  - risk_identifier: bounds_recomputed
+    description: "Percentile bounds are recomputed on serving batches."
+    severity: high
+    detection_hint: "Check that serving loads the saved bounds rather than computing percentiles."
+recommended_tool: "frozen clipping bounds asset"
+review_questions: ["Are the bounds computed on the training split only?"]
+last_verified_on: 2026-06-01

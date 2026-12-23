@@ -1,0 +1,23 @@
+pattern_identifier: text_stopword_removal
+name: "Stopword Removal"
+modality: text
+summary: "Removes common words from text before counting. It is retired because modern tokenizers keep these words as useful context."
+aliases: ["remove common words", "stop word filtering"]
+problem_tags: ["tokenization", "text_cleaning"]
+owner_team: language_team
+lifecycle_status: deprecated
+replacement_pattern_identifier: text_tokenization_frozen_vocabulary
+deprecated_on: 2026-09-01
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.10
+  commit_hash: c5617be61f7ca4c093aa9944c140bf40190198e6
+implementation_test_command: "cargo test --test text_stopword_removal"
+known_skew_risks:
+  - risk_identifier: list_differs
+    description: "The word list differs between training and serving."
+    severity: medium
+    detection_hint: "Compare the word lists."
+recommended_tool: "unreviewed word list"
+review_questions: ["Is there an approved replacement?"]
+last_verified_on: 2026-12-01

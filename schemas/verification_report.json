@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "findings": {
+      "items": {
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "pattern_identifier": {
+            "type": "string"
+          },
+          "pipeline_name": {
+            "type": "string"
+          },
+          "remediation": {
+            "type": "string"
+          },
+          "rule_identifier": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ]
+          },
+          "transform_name": {
+            "type": "string"
+          },
+          "waived": {
+            "type": "boolean"
+          },
+          "waiver_expires_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "waiver_owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rule_identifier",
+          "severity",
+          "message",
+          "remediation",
+          "location",
+          "waived"
+        ],
+        "title": "finding",
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "results": {
+      "items": {
+        "properties": {
+          "pattern_identifier": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "unresolvable",
+              "tag_moved"
+            ]
+          },
+          "test_outcome": {
+            "enum": [
+              "not_run",
+              "passed",
+              "failed",
+              "timed_out"
+            ]
+          }
+        },
+        "required": [
+          "pattern_identifier",
+          "status",
+          "test_outcome"
+        ],
+        "title": "result",
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "summary": {
+      "properties": {
+        "error_count": {
+          "type": "integer"
+        },
+        "waived_count": {
+          "type": "integer"
+        },
+        "warning_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "error_count",
+        "warning_count",
+        "waived_count"
+      ],
+      "title": "summary",
+      "type": "object"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "summary",
+    "results",
+    "findings",
+    "verdict"
+  ],
+  "title": "verification_report",
+  "type": "object"
+}

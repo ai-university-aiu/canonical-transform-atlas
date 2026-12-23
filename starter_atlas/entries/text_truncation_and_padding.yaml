@@ -1,0 +1,21 @@
+pattern_identifier: text_truncation_and_padding
+name: "Truncation And Padding"
+modality: text
+summary: "Cuts long token lists to a fixed length and pads short ones with a reserved token. The length, the side that is cut, and the padding token are fixed in the pattern."
+aliases: ["sequence length limit", "pad to length", "cut long text"]
+problem_tags: ["sequence_length", "padding"]
+owner_team: language_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.9
+  commit_hash: f5d8cb58e131a89efe073f4260da513482689cc6
+implementation_test_command: "cargo test --test text_truncation_and_padding"
+known_skew_risks:
+  - risk_identifier: truncation_side_differs
+    description: "Training cuts the end of long text but serving cuts the start."
+    severity: high
+    detection_hint: "Feed a text longer than the limit and compare the kept tokens."
+recommended_tool: "named library function"
+review_questions: ["Which side is truncated?", "Is the padding token ignored by the model?"]
+last_verified_on: 2026-12-01

@@ -1,0 +1,55 @@
+{
+  "atlas_name": "starter_atlas",
+  "schema_version": "1.0.0",
+  "teams": [
+    {
+      "contact_channel": "#data-platform",
+      "description": "Owns tabular and numeric preprocessing.",
+      "pattern_identifiers": [
+        "tabular_ad_hoc_log_transform",
+        "tabular_categorical_vocabulary_encoding",
+        "tabular_missing_value_imputation",
+        "tabular_numeric_min_max_scaling",
+        "tabular_numeric_standardization",
+        "tabular_outlier_clipping",
+        "tabular_timestamp_feature_extraction"
+      ],
+      "team_name": "data_platform_team"
+    },
+    {
+      "contact_channel": "#language",
+      "description": "Owns text preprocessing.",
+      "pattern_identifiers": [
+        "text_stopword_removal",
+        "text_tokenization_frozen_vocabulary",
+        "text_truncation_and_padding",
+        "text_unicode_normalization"
+      ],
+      "team_name": "language_team"
+    },
+    {
+      "contact_channel": "#speech",
+      "description": "Owns audio preprocessing.",
+      "pattern_identifiers": [
+        "audio_loudness_normalization",
+        "audio_resampling_and_mel_spectrogram",
+        "audio_silence_trimming"
+      ],
+      "team_name": "speech_team"
+    },
+    {
+      "contact_channel": "#vision",
+      "description": "Owns image and video preprocessing.",
+      "pattern_identifiers": [
+        "image_augmentation_training_only",
+        "image_color_space_conversion",
+        "image_pixel_value_normalization",
+        "image_resize_fixed_interpolation",
+        "video_frame_sampling",
+        "video_resolution_normalization"
+      ],
+      "team_name": "vision_team"
+    }
+  ],
+  "unowned_pattern_identifiers": []
+}

@@ -1,0 +1,25 @@
+pattern_identifier: tabular_numeric_standardization
+name: "Numeric Standardization"
+modality: tabular
+summary: "Rescales each numeric column to an average of zero and a spread of one. The average and spread are computed once on the training data and then frozen. The same frozen numbers are applied when the model is used."
+aliases: ["z score scaling", "standard scaling"]
+problem_tags: ["feature_scaling", "numeric_columns"]
+owner_team: data_platform_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.0
+  commit_hash: 6870d5f34a49a02e9eb0bbb46536856686461ecf
+implementation_test_command: "cargo test --test tabular_numeric_standardization"
+known_skew_risks:
+  - risk_identifier: serving_statistics_differ
+    description: "The average and spread are recomputed on serving data instead of reusing the frozen training values."
+    severity: high
+    detection_hint: "Compare the scaler constants loaded in serving with the constants saved at training time."
+  - risk_identifier: outliers_distort_spread
+    description: "Extreme values in training inflate the spread so that most values are squeezed together."
+    severity: medium
+    detection_hint: "Plot the training column before scaling and look for extreme tails."
+recommended_tool: "frozen scaler asset"
+review_questions: ["Are the scaling constants computed only on the training split?", "Is the same frozen scaler file loaded in training and in serving?"]
+last_verified_on: 2026-12-01

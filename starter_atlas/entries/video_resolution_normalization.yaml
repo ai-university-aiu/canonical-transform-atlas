@@ -1,0 +1,21 @@
+pattern_identifier: video_resolution_normalization
+name: "Video Resolution Normalization"
+modality: video
+summary: "Resizes every sampled video frame to one fixed size using the same resize pattern as images. The size and method are fixed in the pattern."
+aliases: ["video resize", "video scaling"]
+problem_tags: ["image_size", "video_frames"]
+owner_team: vision_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.19
+  commit_hash: 407e2249ee0c98fdfa2739ebc794bf89d143747c
+implementation_test_command: "cargo test --test video_resolution_normalization"
+known_skew_risks:
+  - risk_identifier: rotation_metadata_ignored
+    description: "Phone videos carry a rotation flag that one environment applies and the other ignores."
+    severity: medium
+    detection_hint: "Send a rotated video through both environments."
+recommended_tool: "named library function"
+review_questions: ["Is video rotation metadata applied?"]
+last_verified_on: 2026-12-01

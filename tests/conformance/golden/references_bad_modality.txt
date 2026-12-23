@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "schema_violation",
+    "error_kind": "schema_error",
+    "location": "tests/conformance/manifests/bad_modality.yaml",
+    "message": "The pipeline odd has a modality that is not tabular, text, audio, image, or video.",
+    "remediation": "Correct the named file so that it follows the published schema."
+  },
+  "schema_version": "1.0.0"
+}

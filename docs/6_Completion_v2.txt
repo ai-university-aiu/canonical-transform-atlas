@@ -1,0 +1,226 @@
+6_Completion_v2.txt
+Repository: canonical-transform-atlas - Version 2 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Completion document reports the honest status of Canonical Transform Atlas version 0.1.0.
+
+It reports only what was built and run, it never rounds a plan up into a result, and every item that was not built is marked NOT BUILT.
+
+It replaces the first version, which reported documents only and now lives in the archive folder.
+
+WORDS TO KNOW
+
+• Platform types - open source software on the user's own machines, Google Cloud Platform (GCP), Amazon Web Services (AWS), and Microsoft Azure.
+
+• Conformance suite - a fixed set of example inputs and expected outputs that every implementation must match byte for byte.
+
+• JavaScript Object Notation (JSON) schema - a machine-checkable description of what a JSON file must contain.
+
+• Representational State Transfer (REST) interface - a standard way for programs to call a service over the web.
+
+• Adapter - a thin piece of code that translates between the tool's stable interface and one platform's services.
+
+• Static Analysis Results Interchange Format (SARIF) - an open format for findings that code-review systems can display.
+
+• Semantic versioning - a numbering scheme in which the three numbers mean breaking changes, new features, and fixes.
+
+• Mini-regression - a run of only part of the planned tests, which must be reported as partial and never as a full run.
+
+STATUS TODAY
+
+• Version 0.1.0 is built as one Rust crate with a library and a command-line program, and it builds in release mode and runs.
+
+• All 12 commands of the Specification exist: search, match, show, checklist, validate_references, validate_atlas, verify_implementations, ownership_map, build_site, compile_atlas, serve, and schemas.
+
+◦ Eleven of them do real work on the local path.
+
+◦ serve is NOT BUILT and answers with a configuration error and exit code 2.
+
+• The atlas loads from a local folder or from a single compiled bundle file, with the same answers either way.
+
+• Output is available as JSON (the default), text, Markdown, and HTML for every command, as DOT for ownership_map and the replacement graph, and as SARIF for validate_references, validate_atlas, and verify_implementations.
+
+• 13 JSON schemas are published in the schemas folder, embedded in the program, and printed by the schemas command, and every JSON golden output validates against its schema.
+
+• A starter atlas of 20 entries across the five modalities and four teams is committed in the starter_atlas folder, including two deprecated entries that each name a replacement and one unapproved entry.
+
+• The starter atlas entries point at an example repository that does not exist, so verify_implementations on the starter atlas would report implementation_unresolvable, and the real verification was tested only on temporary repositories built by the tests.
+
+TEST RESULTS
+
+• cargo test result: 43 tests passed and 0 failed, in six test files, plus no tests inside the library or program files.
+
+◦ boundaries (London style, fakes): 12 passed.
+
+◦ conformance_replay (52 golden cases, schema checks, matching rate): 5 passed.
+
+◦ core_logic (Chicago style): 11 passed.
+
+◦ git_verification (real Git repositories): 5 passed.
+
+◦ properties (proptest, 256 random cases per property by default): 5 passed.
+
+◦ system_behaviour (read-only proof, bundle, site, the real binary, source rules): 5 passed.
+
+• cargo build --release succeeds, and the release program is about 1.7 megabytes.
+
+• cargo clippy reports no warnings on the library, program, and tests.
+
+• The English Readable Code checker script reports 0 violations on all 29 source files and 6 test files, and a test inside the suite checks the same rule, the 500-line file limit, and the 50-line function limit.
+
+• Matching quality on the 20 planned descriptions - the right entry is in the top three for 19 of 20 (95 percent), above the target of nine in ten, but the descriptions were written by the builder and are optimistic.
+
+• Bad reference detection on 11 manifests - every planted fault was found with its own rule identifier, and the clean manifest and the JSON-format manifest passed.
+
+• The suite is a local, single-platform run on Linux, and it is not a mini-regression of a larger planned run, because the larger planned run was not built.
+
+REQUIREMENT BY REQUIREMENT
+
+Must have requirements built and tested on the local path:
+
+• requirement_search_filters_by_modality, requirement_search_filters_by_problem, requirement_match_returns_closest_entry, requirement_match_surfaces_skew_risks, requirement_match_explains_score - built and covered by golden cases and unit tests.
+
+• requirement_checklist_from_modalities, requirement_checklist_from_manifest, requirement_checklist_serves_each_audience - built, and the audiences differ by their templates.
+
+• requirement_references_must_exist, requirement_references_must_be_active, requirement_waivers_need_owner_and_expiry - built, with cases for missing, unapproved, deprecated, valid, expired, invalid, and too-long waivers.
+
+• requirement_implementation_reference_resolves - built and tested against real temporary Git repositories, including moved tags, missing tags, missing repositories, and annotated tags.
+
+• requirement_ownership_is_mapped, requirement_schemas_are_published, requirement_exit_codes_are_stable - built and tested.
+
+• requirement_same_answers_on_every_platform - built for repeat runs on one platform, since output is sorted and carries no clock time, but identity across four platform types was NOT tested.
+
+• requirement_no_cloud_account_needed, requirement_no_vendor_sdk_in_core, requirement_read_only_toward_the_atlas, requirement_whole_word_names, requirement_english_readable_code, requirement_independence_from_other_tools - built and checked.
+
+• requirement_untrusted_input_is_safe - built for size limits, nesting limits, alias refusal, symbolic links, and climbing paths, and HTML escaping, but a formal security review was not done.
+
+Must have requirements only partly met or NOT BUILT:
+
+• requirement_atlas_loads_from_any_location and requirement_locations_accept_all_forms - PARTLY BUILT, because all four address forms are recognized but only local paths work, and gs://, s3://, and abfss:// stop with storage_error and exit code 3.
+
+• requirement_equal_platform_support - NOT MET, because no cloud adapter exists and no cloud platform was tested.
+
+• requirement_library_conformance - NOT BUILT, because no library in any language exists.
+
+Should have requirements:
+
+• requirement_match_reports_ambiguity, requirement_deprecation_names_replacement, requirement_implementation_tests_run_on_request, requirement_static_site_is_built - built and tested.
+
+• requirement_rest_interface_is_read_only - NOT BUILT.
+
+• requirement_performance_targets_are_met - measured, and the measured process times are inside the planned numbers, with the caveats below.
+
+NOT BUILT
+
+• Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage adapters, so no atlas, manifest, or output can use gs://, s3://, or abfss:// addresses.
+
+• The platform adapter for secrets, which only the serve command would have needed.
+
+• The serve command and the read-only REST interface.
+
+• The thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp, and so the shared-suite check for libraries.
+
+• The continuous integration example files for GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines.
+
+• The include_generated_time option.
+
+• Emulated cloud location tests and the byte-identity comparison across four platform types.
+
+• Mutation testing, a formal security review, and the dependency vulnerability check in continuous integration.
+
+• Portable Document Format study guides and signing of atlas bundles, which the Specification postponed.
+
+• The scientific paper that announces the tool, and the owner sign-off.
+
+COMPATIBILITY MATRIX
+
+• Local open source software path on Linux - search, match, show, checklist, validate_references, validate_atlas, verify_implementations, ownership_map, build_site, compile_atlas, schemas - TESTED on one machine.
+
+• Local path on macOS and Windows - UNTESTED, and run_tests is known to need a Unix shell.
+
+• Google Cloud Platform - UNTESTED, NOT BUILT.
+
+• Amazon Web Services - UNTESTED, NOT BUILT.
+
+• Microsoft Azure - UNTESTED, NOT BUILT.
+
+• No cloud platform may be listed as supported.
+
+MEASURED PERFORMANCE
+
+• Reference machine - a laptop with a 12th Generation Intel Core i7-12700H processor (20 logical processors) running Linux, using the release build, measured once each with the shell time command, so these are single runs and not averages.
+
+• A generated atlas of 1000 entries - validate_atlas took 0.067 seconds of whole-program time, search 0.065 seconds, and match 0.052 seconds, against planned targets of 0.5 seconds for loading and 50 milliseconds for answering once loaded, and because the times include loading, the answering part alone is lower.
+
+• checklist for all five modalities on that atlas took 0.076 seconds against a target of 0.2 seconds.
+
+• validate_references on a manifest of 500 transforms took 0.083 seconds against a target of 0.3 seconds.
+
+• The program file is about 1.7 megabytes against a target of under 30 megabytes, and the peak memory of a search on 1000 entries was about 5 megabytes against a target of 200 megabytes.
+
+• The generated entries were copies of one real entry with new identifiers, so a real atlas with longer text might be a little slower.
+
+KNOWN LIMITS
+
+• Matching is word-based and can miss good matches, and the one miss in 20 is recorded in the Refinement document.
+
+• Markdown output does not escape atlas text, and only HTML output is escaped, which is a gap against the Architecture, which asked for both.
+
+• validate_atlas run on a compiled bundle cannot name source files, because bundles do not keep file paths.
+
+• The bundle hash detects damage or editing, but it is not a signature and does not prove who made the bundle.
+
+• run_tests executes whatever command an entry holds, so the atlas must be trusted before that option is used.
+
+• The program writes no log lines at the default level, and the summary line at info level counts entries and findings but not run seconds, because the core does not read the clock.
+
+• serde_yaml is marked by its maintainers as no longer developed.
+
+DEFINITION OF DONE FOR VERSION 0.1.0 - HONEST CHECK
+
+• Every Must have requirement is implemented and has a passing test - NO, because the cloud, equal-platform, and library requirements are not built.
+
+• Every Should have requirement is implemented or recorded as postponed - the REST interface is recorded here as NOT BUILT, and the rest are built.
+
+• Unit, integration, and conformance tests pass in both styles on the open source software path - YES, on one Linux machine.
+
+• The conformance suite passes on the other three platform types - NO, not run.
+
+• At least the Python library passes the conformance suite - NO, not built.
+
+• Every Rust line follows the English Readable Code rule - YES, checked by script and by a test.
+
+• The README exists, schemas are published, and the license is Apache-2.0 - YES.
+
+• Measured performance is recorded - YES, once, on one machine.
+
+• The security review is complete - NO.
+
+• Every demonstration scenario has been run - NO, the local scenarios were run and the cloud, service, and library scenarios were not.
+
+• Owner sign-off is recorded - NO.
+
+• The first release is version 0.1.0 and version 1.0.0 is not released - the crate version is 0.1.0, and no release or tag was created.
+
+WHAT REMAINS TO BE DONE
+
+• Build the three cloud storage adapters behind feature flags in one object storage crate and run the whole conformance suite on each, with byte-identical output.
+
+• Build the read-only REST interface and the secret adapter.
+
+• Write the thin Python library first, then the other four, each passing the conformance suite.
+
+• Write the four continuous integration examples and run them.
+
+• Grow the starter atlas to about 40 entries and the descriptions to about 40 written by people other than the builder, and re-measure matching.
+
+• Escape Markdown output, add the include_generated_time option, and replace the YAML library.
+
+• Run mutation testing, the dependency vulnerability check, and a security review.
+
+• Write the announcing paper and obtain the Owner sign-off.
+
+COMPLETION CHANGE LOG
+
+• 2026-12-23: This is the second version of the Completion document, written after version 0.1.0 was built, and it supersedes the status of documents only.

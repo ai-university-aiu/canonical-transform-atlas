@@ -1,0 +1,83 @@
+{
+  "item_count": 11,
+  "modalities": [
+    "tabular"
+  ],
+  "modalities_without_entries": [],
+  "schema_version": "1.0.0",
+  "sections": [
+    {
+      "items": [
+        {
+          "item_identifier": "reviewer_frozen_statistics",
+          "severity": "required",
+          "source": "template:reviewer_general",
+          "text": "Are all statistics, vocabularies, and constants computed on training data only and frozen?"
+        },
+        {
+          "item_identifier": "reviewer_same_code",
+          "severity": "required",
+          "source": "template:reviewer_general",
+          "text": "Do training and serving call the same canonical transformation code at the same version?"
+        },
+        {
+          "item_identifier": "reviewer_owner_named",
+          "severity": "recommended",
+          "source": "template:reviewer_general",
+          "text": "Is the owning team of every transformation named in the atlas?"
+        },
+        {
+          "item_identifier": "tabular_missing_value_imputation:question:1",
+          "severity": "required",
+          "source": "entry:tabular_missing_value_imputation",
+          "text": "Is the fill value taken from the training split only?"
+        },
+        {
+          "item_identifier": "tabular_missing_value_imputation:question:2",
+          "severity": "required",
+          "source": "entry:tabular_missing_value_imputation",
+          "text": "Is a missing-value indicator column kept so the model can see which values were filled?"
+        },
+        {
+          "item_identifier": "tabular_missing_value_imputation:risk:serving_statistics_differ",
+          "severity": "recommended",
+          "source": "entry:tabular_missing_value_imputation",
+          "text": "Is the risk 'Statistics used for filling are computed on the data being served instead of the frozen training statistics' ruled out? Hint: Check that the fill values in serving equal the fill values saved at training time."
+        },
+        {
+          "item_identifier": "tabular_missing_value_imputation:risk:missingness_changes",
+          "severity": "recommended",
+          "source": "entry:tabular_missing_value_imputation",
+          "text": "Is the risk 'The share of empty cells in serving differs from training, so the filled values mean something different' ruled out? Hint: Compare the empty-cell rate of each column between training and serving samples."
+        },
+        {
+          "item_identifier": "tabular_numeric_standardization:question:1",
+          "severity": "required",
+          "source": "entry:tabular_numeric_standardization",
+          "text": "Are the scaling constants computed only on the training split?"
+        },
+        {
+          "item_identifier": "tabular_numeric_standardization:question:2",
+          "severity": "required",
+          "source": "entry:tabular_numeric_standardization",
+          "text": "Is the same frozen scaler file loaded in training and in serving?"
+        },
+        {
+          "item_identifier": "tabular_numeric_standardization:risk:serving_statistics_differ",
+          "severity": "recommended",
+          "source": "entry:tabular_numeric_standardization",
+          "text": "Is the risk 'The average and spread are recomputed on serving data instead of reusing the frozen training values' ruled out? Hint: Compare the scaler constants loaded in serving with the constants saved at training time."
+        },
+        {
+          "item_identifier": "tabular_numeric_standardization:risk:outliers_distort_spread",
+          "severity": "recommended",
+          "source": "entry:tabular_numeric_standardization",
+          "text": "Is the risk 'Extreme values in training inflate the spread so that most values are squeezed together' ruled out? Hint: Plot the training column before scaling and look for extreme tails."
+        }
+      ],
+      "modality": "tabular"
+    }
+  ],
+  "target_audience": "reviewer",
+  "title": "Pre-training review checklist for reviewer"
+}

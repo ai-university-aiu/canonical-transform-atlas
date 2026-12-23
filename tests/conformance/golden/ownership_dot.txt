@@ -1,0 +1,26 @@
+digraph ownership {
+  "team:data_platform_team" [label="data_platform_team", shape=box];
+  "team:data_platform_team" -> "tabular_ad_hoc_log_transform" [label="owns"];
+  "team:data_platform_team" -> "tabular_categorical_vocabulary_encoding" [label="owns"];
+  "team:data_platform_team" -> "tabular_missing_value_imputation" [label="owns"];
+  "team:data_platform_team" -> "tabular_numeric_min_max_scaling" [label="owns"];
+  "team:data_platform_team" -> "tabular_numeric_standardization" [label="owns"];
+  "team:data_platform_team" -> "tabular_outlier_clipping" [label="owns"];
+  "team:data_platform_team" -> "tabular_timestamp_feature_extraction" [label="owns"];
+  "team:language_team" [label="language_team", shape=box];
+  "team:language_team" -> "text_stopword_removal" [label="owns"];
+  "team:language_team" -> "text_tokenization_frozen_vocabulary" [label="owns"];
+  "team:language_team" -> "text_truncation_and_padding" [label="owns"];
+  "team:language_team" -> "text_unicode_normalization" [label="owns"];
+  "team:speech_team" [label="speech_team", shape=box];
+  "team:speech_team" -> "audio_loudness_normalization" [label="owns"];
+  "team:speech_team" -> "audio_resampling_and_mel_spectrogram" [label="owns"];
+  "team:speech_team" -> "audio_silence_trimming" [label="owns"];
+  "team:vision_team" [label="vision_team", shape=box];
+  "team:vision_team" -> "image_augmentation_training_only" [label="owns"];
+  "team:vision_team" -> "image_color_space_conversion" [label="owns"];
+  "team:vision_team" -> "image_pixel_value_normalization" [label="owns"];
+  "team:vision_team" -> "image_resize_fixed_interpolation" [label="owns"];
+  "team:vision_team" -> "video_frame_sampling" [label="owns"];
+  "team:vision_team" -> "video_resolution_normalization" [label="owns"];
+}

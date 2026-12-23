@@ -1,0 +1,18 @@
+atlas_name: starter_atlas
+atlas_version: 0.1.0
+schema_version: 1.0.0
+verification_maximum_age_days: 90
+maximum_waiver_days: 90
+teams:
+  - team_name: data_platform_team
+    description: "Owns tabular and numeric preprocessing."
+    contact_channel: "#data-platform"
+  - team_name: language_team
+    description: "Owns text preprocessing."
+    contact_channel: "#language"
+  - team_name: speech_team
+    description: "Owns audio preprocessing."
+    contact_channel: "#speech"
+  - team_name: vision_team
+    description: "Owns image and video preprocessing."
+    contact_channel: "#vision"

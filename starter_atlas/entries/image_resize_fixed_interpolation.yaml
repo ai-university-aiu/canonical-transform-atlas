@@ -1,0 +1,25 @@
+pattern_identifier: image_resize_fixed_interpolation
+name: "Image Resize With Fixed Interpolation"
+modality: image
+summary: "Resizes every image to one fixed size with one named interpolation method. Different libraries can resize the same picture to slightly different pixels, so the library and method are pinned."
+aliases: ["image resizing", "scale pictures", "resize images"]
+problem_tags: ["image_size", "interpolation"]
+owner_team: vision_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.14
+  commit_hash: 3bb923e08fa873117b17ad7d01c96bab98496905
+implementation_test_command: "cargo test --test image_resize_fixed_interpolation"
+known_skew_risks:
+  - risk_identifier: library_differs
+    description: "Training resizes with one image library and serving with another, giving different pixels."
+    severity: high
+    detection_hint: "Resize one picture in both environments and compare the pixel values."
+  - risk_identifier: aspect_ratio_changed
+    description: "Pictures are squashed in one place and cropped in the other."
+    severity: medium
+    detection_hint: "Check how the aspect ratio is handled in both places."
+recommended_tool: "named library function"
+review_questions: ["Which library and interpolation method resize the image?", "Is the aspect ratio handled the same way in training and serving?"]
+last_verified_on: 2026-12-01

@@ -1,0 +1,16 @@
+pattern_identifier: good_entry
+name: "Good Entry"
+modality: tabular
+summary: "A short sample pattern used only to test the validator."
+aliases: []
+problem_tags: [sample_problem]
+owner_team: team_a
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://example.invalid/repository.git"
+  version_tag: v1
+  commit_hash: 0123456789abcdef0123456789abcdef01234567
+known_skew_risks: []
+recommended_tool: sample tool
+review_questions: ["Is this a sample?"]
+last_verified_on: 2026-12-01

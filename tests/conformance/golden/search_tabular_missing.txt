@@ -1,0 +1,25 @@
+{
+  "query": {
+    "include_deprecated": false,
+    "limit": 20,
+    "modality": "tabular",
+    "problem": "missing_values",
+    "text": null
+  },
+  "result_count": 1,
+  "results": [
+    {
+      "known_skew_risk_count": 2,
+      "lifecycle_status": "approved",
+      "matched_fields": [],
+      "modality": "tabular",
+      "name": "Missing Value Imputation",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_missing_value_imputation",
+      "recommended_tool": "frozen imputer asset",
+      "relevance_score": 1000,
+      "summary": "Fills empty cells in a column with a value chosen from the training data, such as the median. The fill value is stored with the model and reused at serving time. A separate indicator column records which cells were empty."
+    }
+  ],
+  "schema_version": "1.0.0"
+}

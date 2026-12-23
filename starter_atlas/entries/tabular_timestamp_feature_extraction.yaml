@@ -1,0 +1,21 @@
+pattern_identifier: tabular_timestamp_feature_extraction
+name: "Timestamp Feature Extraction"
+modality: tabular
+summary: "Splits a timestamp into parts such as hour, day of week, and month after converting to one fixed time zone. The time zone is written into the pattern and never taken from the machine."
+aliases: ["date features", "time features", "calendar features"]
+problem_tags: ["timestamps", "time_zones"]
+owner_team: data_platform_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.4
+  commit_hash: 985ac7688793165e7340a80d75228bc7b1f407fd
+implementation_test_command: "cargo test --test tabular_timestamp_feature_extraction"
+known_skew_risks:
+  - risk_identifier: local_time_zone_used
+    description: "The machine time zone changes the extracted hour between environments."
+    severity: high
+    detection_hint: "Run the extraction in two time zones and compare the output."
+recommended_tool: "named library function"
+review_questions: ["Which time zone is used and is it fixed in code?", "Are holidays handled the same in training and serving?"]
+last_verified_on: 2026-12-01

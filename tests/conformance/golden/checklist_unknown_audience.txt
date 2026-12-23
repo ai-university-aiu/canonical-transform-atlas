@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "unknown_audience",
+    "error_kind": "usage_error",
+    "location": "command_line",
+    "message": "The target_audience must be reviewer, student, or machine_learning_engineer.",
+    "remediation": "Check the option names and values against the command description."
+  },
+  "schema_version": "1.0.0"
+}

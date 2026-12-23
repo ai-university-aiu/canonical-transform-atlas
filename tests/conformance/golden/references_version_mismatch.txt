@@ -1,0 +1,24 @@
+{
+  "findings": [
+    {
+      "location": "tests/conformance/manifests/version_mismatch.yaml",
+      "message": "The pinned version differs from the canonical version v1.0.1.",
+      "pattern_identifier": "tabular_missing_value_imputation",
+      "pipeline_name": "training_pipeline",
+      "remediation": "Pin the canonical version tag.",
+      "rule_identifier": "reference_version_mismatch",
+      "severity": "warning",
+      "transform_name": "fill",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    }
+  ],
+  "schema_version": "1.0.0",
+  "summary": {
+    "error_count": 0,
+    "waived_count": 0,
+    "warning_count": 1
+  },
+  "verdict": "pass"
+}

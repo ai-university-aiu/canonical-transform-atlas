@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "schema_violation",
+    "error_kind": "schema_error",
+    "location": "atlas",
+    "message": "A file could not be read as an atlas item (entries/alias_attack.yaml: YAML anchors and aliases are not allowed.). Run validate_atlas, or pass allow_invalid_entries to skip it.",
+    "remediation": "Correct the named file so that it follows the published schema."
+  },
+  "schema_version": "1.0.0"
+}

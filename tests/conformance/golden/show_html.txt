@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Canonical Transform Atlas</title></head><body>
+<ul style="list-style:none">
+<li style="margin-left:0em"><strong>entry</strong></li>
+<li style="margin-left:2em"><strong>aliases</strong></li>
+<li style="margin-left:4em"><strong>-</strong>: image resizing</li>
+<li style="margin-left:4em"><strong>-</strong>: scale pictures</li>
+<li style="margin-left:4em"><strong>-</strong>: resize images</li>
+<li style="margin-left:2em"><strong>canonical_implementation_reference</strong></li>
+<li style="margin-left:4em"><strong>commit_hash</strong>: 3bb923e08fa873117b17ad7d01c96bab98496905</li>
+<li style="margin-left:4em"><strong>repository_location</strong>: https://github.com/example-org/canonical-transforms.git</li>
+<li style="margin-left:4em"><strong>version_tag</strong>: v1.0.14</li>
+<li style="margin-left:2em"><strong>deprecated_on</strong>: none</li>
+<li style="margin-left:2em"><strong>implementation_test_command</strong>: cargo test --test image_resize_fixed_interpolation</li>
+<li style="margin-left:2em"><strong>known_skew_risks</strong></li>
+<li style="margin-left:4em"><strong>-</strong></li>
+<li style="margin-left:6em"><strong>description</strong>: Training resizes with one image library and serving with another, giving different pixels.</li>
+<li style="margin-left:6em"><strong>detection_hint</strong>: Resize one picture in both environments and compare the pixel values.</li>
+<li style="margin-left:6em"><strong>risk_identifier</strong>: library_differs</li>
+<li style="margin-left:6em"><strong>severity</strong>: high</li>
+<li style="margin-left:4em"><strong>-</strong></li>
+<li style="margin-left:6em"><strong>description</strong>: Pictures are squashed in one place and cropped in the other.</li>
+<li style="margin-left:6em"><strong>detection_hint</strong>: Check how the aspect ratio is handled in both places.</li>
+<li style="margin-left:6em"><strong>risk_identifier</strong>: aspect_ratio_changed</li>
+<li style="margin-left:6em"><strong>severity</strong>: medium</li>
+<li style="margin-left:2em"><strong>last_verified_on</strong>: 2026-12-01</li>
+<li style="margin-left:2em"><strong>lifecycle_status</strong>: approved</li>
+<li style="margin-left:2em"><strong>modality</strong>: image</li>
+<li style="margin-left:2em"><strong>name</strong>: Image Resize With Fixed Interpolation</li>
+<li style="margin-left:2em"><strong>owner_team</strong>: vision_team</li>
+<li style="margin-left:2em"><strong>pattern_identifier</strong>: image_resize_fixed_interpolation</li>
+<li style="margin-left:2em"><strong>problem_tags</strong></li>
+<li style="margin-left:4em"><strong>-</strong>: image_size</li>
+<li style="margin-left:4em"><strong>-</strong>: interpolation</li>
+<li style="margin-left:2em"><strong>recommended_tool</strong>: named library function</li>
+<li style="margin-left:2em"><strong>replacement_pattern_identifier</strong>: none</li>
+<li style="margin-left:2em"><strong>review_questions</strong></li>
+<li style="margin-left:4em"><strong>-</strong>: Which library and interpolation method resize the image?</li>
+<li style="margin-left:4em"><strong>-</strong>: Is the aspect ratio handled the same way in training and serving?</li>
+<li style="margin-left:2em"><strong>summary</strong>: Resizes every image to one fixed size with one named interpolation method. Different libraries can resize the same picture to slightly different pixels, so the library and method are pinned.</li>
+<li style="margin-left:0em"><strong>owner_team_record</strong></li>
+<li style="margin-left:2em"><strong>contact_channel</strong>: #vision</li>
+<li style="margin-left:2em"><strong>description</strong>: Owns image and video preprocessing.</li>
+<li style="margin-left:2em"><strong>team_name</strong>: vision_team</li>
+<li style="margin-left:0em"><strong>schema_version</strong>: 1.0.0</li>
+</ul>
+</body></html>

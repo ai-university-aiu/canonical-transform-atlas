@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "date_invalid",
+    "error_kind": "usage_error",
+    "location": "command_line",
+    "message": "The as_of_date must be a real date written as year-month-day.",
+    "remediation": "Check the option names and values against the command description."
+  },
+  "schema_version": "1.0.0"
+}

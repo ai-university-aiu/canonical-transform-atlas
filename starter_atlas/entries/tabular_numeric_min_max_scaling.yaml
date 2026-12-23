@@ -1,0 +1,23 @@
+pattern_identifier: tabular_numeric_min_max_scaling
+name: "Numeric Min Max Scaling"
+modality: tabular
+summary: "Rescales a numeric column to the range zero to one using the training minimum and maximum. It is retired because a single extreme value stretches the range."
+aliases: ["range scaling", "zero one scaling"]
+problem_tags: ["feature_scaling", "numeric_columns"]
+owner_team: data_platform_team
+lifecycle_status: deprecated
+replacement_pattern_identifier: tabular_numeric_standardization
+deprecated_on: 2026-09-01
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.5
+  commit_hash: 83a0d508a345fb0b12daed803ebf4e66b6960bf1
+implementation_test_command: "cargo test --test tabular_numeric_min_max_scaling"
+known_skew_risks:
+  - risk_identifier: range_stretched
+    description: "One extreme value in training compresses all other values."
+    severity: medium
+    detection_hint: "Look at the spread of scaled values."
+recommended_tool: "frozen scaler asset"
+review_questions: ["Does a replacement pattern apply instead?"]
+last_verified_on: 2026-12-01

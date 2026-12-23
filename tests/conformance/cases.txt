@@ -1,0 +1,52 @@
+search_tabular_missing|0|search --atlas_location starter_atlas --modality tabular --problem missing_values
+search_text_ranked|0|search --atlas_location starter_atlas --text tokenizer --limit 3
+search_with_deprecated|0|search --atlas_location starter_atlas --modality tabular --include_deprecated
+search_empty_result|0|search --atlas_location starter_atlas --modality audio --problem missing_values
+search_unknown_modality|2|search --atlas_location starter_atlas --modality smell
+search_markdown|0|search --atlas_location starter_atlas --modality video --output_format markdown
+match_imputation|0|match --atlas_location starter_atlas --description_file tests/conformance/descriptions/imputation.txt
+match_no_match|0|match --atlas_location starter_atlas --description_file tests/conformance/descriptions/nothing.txt
+match_require_match|1|match --atlas_location starter_atlas --description_file tests/conformance/descriptions/nothing.txt --require_match
+match_fillers_only|0|match --atlas_location starter_atlas --description_file tests/conformance/descriptions/fillers_only.txt
+match_ambiguous|0|match --atlas_location starter_atlas --description_file tests/conformance/descriptions/imputation.txt --ambiguity_margin 1000
+match_missing_description|2|match --atlas_location starter_atlas
+show_found|0|show --atlas_location starter_atlas --pattern_identifier tabular_missing_value_imputation
+show_unknown|1|show --atlas_location starter_atlas --pattern_identifier nothing_here
+show_html|0|show --atlas_location starter_atlas --pattern_identifier image_resize_fixed_interpolation --output_format html
+checklist_reviewer_markdown|0|checklist --atlas_location starter_atlas --modalities tabular,text --target_audience reviewer --output_format markdown
+checklist_student_json|0|checklist --atlas_location starter_atlas --modalities image --target_audience student
+checklist_engineer_json|0|checklist --atlas_location starter_atlas --modalities image --target_audience machine_learning_engineer
+checklist_from_manifest|0|checklist --atlas_location starter_atlas --manifest_location tests/conformance/manifests/clean.yaml
+checklist_unknown_audience|2|checklist --atlas_location starter_atlas --modalities image --target_audience pirate
+checklist_no_modality|2|checklist --atlas_location starter_atlas
+references_clean|0|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/clean.yaml --as_of_date 2026-12-23
+references_bad|1|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/bad.yaml --as_of_date 2026-12-23
+references_bad_sarif|1|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/bad.yaml --as_of_date 2026-12-23 --output_format sarif
+references_modality_mismatch|1|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/mismatch.yaml --as_of_date 2026-12-23
+references_version_mismatch|0|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/version_mismatch.yaml --as_of_date 2026-12-23
+references_version_mismatch_strict|1|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/version_mismatch.yaml --as_of_date 2026-12-23 --strict
+references_waived|1|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/waived.yaml --as_of_date 2026-12-23
+references_waiver_expired|1|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/expired_waiver.yaml --as_of_date 2026-12-23
+references_waiver_invalid|1|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/invalid_waiver.yaml --as_of_date 2026-12-23
+references_waiver_too_long|1|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/too_long_waiver.yaml --as_of_date 2026-12-23
+references_json_manifest|0|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/manifest.json --as_of_date 2026-12-23
+references_bad_modality|2|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/bad_modality.yaml
+references_unreadable_manifest|3|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/absent.yaml
+references_bad_date|2|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/clean.yaml --as_of_date 2026-02-30
+atlas_clean|0|validate_atlas --atlas_location starter_atlas
+atlas_broken|1|validate_atlas --atlas_location tests/conformance/broken_atlas
+atlas_broken_sarif|1|validate_atlas --atlas_location tests/conformance/broken_atlas --output_format sarif
+atlas_unreadable|3|validate_atlas --atlas_location tests/conformance/no_such_atlas
+atlas_broken_search_refused|2|search --atlas_location tests/conformance/broken_atlas
+ownership_json|0|ownership_map --atlas_location starter_atlas
+ownership_filtered|0|ownership_map --atlas_location starter_atlas --team_name speech_team --modality audio
+ownership_dot|0|ownership_map --atlas_location starter_atlas --output_format dot
+replacement_dot|0|ownership_map --atlas_location starter_atlas --output_format dot --graph_kind replacement
+schemas_list|0|schemas
+schemas_one|0|schemas --schema_name error_envelope
+schemas_unknown|2|schemas --schema_name nothing
+unknown_command|2|frobnicate
+unknown_option|2|search --atlas_location starter_atlas --frobnicate yes
+cloud_location_not_built|3|search --atlas_location gs://bucket/atlas
+unknown_scheme|2|search --atlas_location ftp://host/atlas
+serve_not_built|2|serve --atlas_location starter_atlas

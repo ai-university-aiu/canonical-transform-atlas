@@ -1,0 +1,21 @@
+pattern_identifier: image_color_space_conversion
+name: "Image Color Space Conversion"
+modality: image
+summary: "Converts every image to one named color space before other steps so that grayscale, palette, and transparent files all look the same to the model."
+aliases: ["rgb conversion", "color mode conversion", "grayscale conversion"]
+problem_tags: ["color_channels", "image_format"]
+owner_team: vision_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.16
+  commit_hash: 0c994f5f897c33279ad53230f73dbb09da4a4232
+implementation_test_command: "cargo test --test image_color_space_conversion"
+known_skew_risks:
+  - risk_identifier: alpha_channel_kept
+    description: "Files with a transparency channel are passed with four channels."
+    severity: medium
+    detection_hint: "Send a transparent picture through the pipeline."
+recommended_tool: "named library function"
+review_questions: ["Which color space is the target?"]
+last_verified_on: 2026-12-01

@@ -1,0 +1,28 @@
+template_identifier: reviewer_general
+target_audience: reviewer
+title: "Reviewer checklist"
+items:
+  - item_identifier: reviewer_frozen_statistics
+    text: "Are all statistics, vocabularies, and constants computed on training data only and frozen?"
+    severity: required
+    applies_to_modalities: []
+  - item_identifier: reviewer_same_code
+    text: "Do training and serving call the same canonical transformation code at the same version?"
+    severity: required
+    applies_to_modalities: []
+  - item_identifier: reviewer_owner_named
+    text: "Is the owning team of every transformation named in the atlas?"
+    severity: recommended
+    applies_to_modalities: []
+  - item_identifier: reviewer_image_library
+    text: "Is the image library version pinned?"
+    severity: required
+    applies_to_modalities: ["image", "video"]
+  - item_identifier: reviewer_sample_rate
+    text: "Is the audio sample rate checked before feature extraction?"
+    severity: required
+    applies_to_modalities: ["audio"]
+  - item_identifier: reviewer_tokenizer_pinned
+    text: "Is the tokenizer version pinned?"
+    severity: required
+    applies_to_modalities: ["text"]

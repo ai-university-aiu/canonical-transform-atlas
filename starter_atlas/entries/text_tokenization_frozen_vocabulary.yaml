@@ -1,0 +1,21 @@
+pattern_identifier: text_tokenization_frozen_vocabulary
+name: "Tokenization With Frozen Vocabulary"
+modality: text
+summary: "Splits text into tokens using a tokenizer and vocabulary that are frozen and versioned with the model. Training and serving load the identical vocabulary file."
+aliases: ["subword tokenization", "tokenizer vocabulary", "word piece tokenizer"]
+problem_tags: ["tokenization", "vocabulary"]
+owner_team: language_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.7
+  commit_hash: da3a16ad07a7483ac275e3137f29d79c0384c402
+implementation_test_command: "cargo test --test text_tokenization_frozen_vocabulary"
+known_skew_risks:
+  - risk_identifier: tokenizer_version_differs
+    description: "Serving uses a different tokenizer version than training so token numbers differ."
+    severity: high
+    detection_hint: "Compare tokenizer version and vocabulary hash between training and serving."
+recommended_tool: "frozen vocabulary asset"
+review_questions: ["Is the tokenizer version pinned?", "Is the vocabulary hash recorded with the model?"]
+last_verified_on: 2026-12-01

@@ -1,0 +1,25 @@
+pattern_identifier: video_frame_sampling
+name: "Video Frame Sampling"
+modality: video
+summary: "Picks frames from a video at one fixed rate and decodes them with one named decoder. The frame rate, the decoder, and the rule for short clips are written into the pattern."
+aliases: ["frame extraction", "sample frames", "frame rate conversion"]
+problem_tags: ["frame_rate", "frame_selection"]
+owner_team: vision_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.18
+  commit_hash: 878170c9d2dd3b43a8d572099efc1b71f9c196d5
+implementation_test_command: "cargo test --test video_frame_sampling"
+known_skew_risks:
+  - risk_identifier: decoder_differs
+    description: "A different video decoder returns slightly different frames."
+    severity: medium
+    detection_hint: "Decode one video in both environments and compare frames."
+  - risk_identifier: frame_rate_mismatch
+    description: "Training samples at a fixed rate but serving takes every frame."
+    severity: high
+    detection_hint: "Count frames returned for a clip of known length."
+recommended_tool: "named library function"
+review_questions: ["Which decoder and frame rate are used?", "How are clips shorter than the sample length handled?"]
+last_verified_on: 2026-12-01

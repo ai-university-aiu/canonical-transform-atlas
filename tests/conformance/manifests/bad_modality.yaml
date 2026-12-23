@@ -1,0 +1,6 @@
+project_name: bad_modality_project
+owner_team: data_platform_team
+pipelines:
+  - pipeline_name: odd
+    modality: smell
+    transforms: []

@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "storage_unavailable",
+    "error_kind": "storage_error",
+    "location": "tests/conformance/no_such_atlas",
+    "message": "The atlas location has no atlas.yaml file.",
+    "remediation": "Check that the location exists and can be read or written."
+  },
+  "schema_version": "1.0.0"
+}

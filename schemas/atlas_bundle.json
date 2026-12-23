@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "atlas_manifest": {
+      "type": "object"
+    },
+    "bundle_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "canonical_implementation_reference": {
+            "properties": {
+              "commit_hash": {
+                "type": "string"
+              },
+              "repository_location": {
+                "type": "string"
+              },
+              "version_tag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "repository_location",
+              "version_tag",
+              "commit_hash"
+            ],
+            "title": "reference",
+            "type": "object"
+          },
+          "deprecated_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "implementation_test_command": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "known_skew_risks": {
+            "items": {
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "detection_hint": {
+                  "type": "string"
+                },
+                "risk_identifier": {
+                  "type": "string"
+                },
+                "severity": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ]
+                }
+              },
+              "required": [
+                "risk_identifier",
+                "description",
+                "severity",
+                "detection_hint"
+              ],
+              "title": "skew_risk",
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "last_verified_on": {
+            "type": "string"
+          },
+          "lifecycle_status": {
+            "enum": [
+              "approved",
+              "deprecated",
+              "unapproved"
+            ]
+          },
+          "modality": {
+            "enum": [
+              "tabular",
+              "text",
+              "audio",
+              "image",
+              "video"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_team": {
+            "type": "string"
+          },
+          "pattern_identifier": {
+            "type": "string"
+          },
+          "problem_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "recommended_tool": {
+            "type": "string"
+          },
+          "replacement_pattern_identifier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "review_questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern_identifier",
+          "name",
+          "modality",
+          "summary",
+          "problem_tags",
+          "owner_team",
+          "lifecycle_status",
+          "canonical_implementation_reference",
+          "known_skew_risks",
+          "recommended_tool",
+          "review_questions",
+          "last_verified_on"
+        ],
+        "title": "atlas_entry",
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "templates": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "atlas_manifest",
+    "entries",
+    "templates",
+    "bundle_hash"
+  ],
+  "title": "atlas_bundle",
+  "type": "object"
+}

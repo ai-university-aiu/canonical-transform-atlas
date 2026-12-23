@@ -1,0 +1,21 @@
+pattern_identifier: image_pixel_value_normalization
+name: "Image Pixel Value Normalization"
+modality: image
+summary: "Scales pixel values to a fixed range and subtracts a frozen per channel average. The channel order and the frozen averages are written into the pattern."
+aliases: ["pixel scaling", "image normalization", "channel normalization"]
+problem_tags: ["pixel_values", "color_channels"]
+owner_team: vision_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.15
+  commit_hash: 9bfd56401f32800c67ace1c8c5a6e7035675f69e
+implementation_test_command: "cargo test --test image_pixel_value_normalization"
+known_skew_risks:
+  - risk_identifier: channel_order_swapped
+    description: "Training uses red green blue order but serving reads blue green red."
+    severity: high
+    detection_hint: "Send a pure red picture through the pipeline and check which channel responds."
+recommended_tool: "frozen channel statistics asset"
+review_questions: ["Are the channel averages frozen?", "Is the channel order checked?"]
+last_verified_on: 2026-12-01

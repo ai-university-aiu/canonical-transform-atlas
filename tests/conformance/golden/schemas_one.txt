@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "error": {
+      "properties": {
+        "details": {
+          "type": "object"
+        },
+        "error_code": {
+          "type": "string"
+        },
+        "error_kind": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "remediation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error_kind",
+        "error_code",
+        "message",
+        "remediation",
+        "location",
+        "details"
+      ],
+      "title": "error",
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "error"
+  ],
+  "title": "error_envelope",
+  "type": "object"
+}

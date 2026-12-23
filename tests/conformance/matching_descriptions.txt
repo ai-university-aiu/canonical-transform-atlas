@@ -1,0 +1,20 @@
+we fill empty age values with the column average computed over whatever data is being served|tabular_missing_value_imputation
+we scale every numeric column to zero mean and unit spread using the training data|tabular_numeric_standardization
+we turn the country name column into numbers using a list built from training rows|tabular_categorical_vocabulary_encoding
+we cap extreme prices at the ninety ninth percentile|tabular_outlier_clipping
+we pull the hour and weekday out of the purchase timestamp|tabular_timestamp_feature_extraction
+we split reviews into word pieces with a fixed vocabulary file|text_tokenization_frozen_vocabulary
+the same accented word gives different tokens when typed on different keyboards|text_unicode_normalization
+long documents are cut to a fixed number of tokens and short ones are padded|text_truncation_and_padding
+phone recordings arrive at different sample rates and we compute mel features|audio_resampling_and_mel_spectrogram
+we make every clip equally loud before computing features|audio_loudness_normalization
+we remove the quiet part at the start and end of each recording|audio_silence_trimming
+we shrink every photo to the same width and height before the model|image_resize_fixed_interpolation
+we subtract the per channel average from every pixel|image_pixel_value_normalization
+some uploaded files are grayscale and some are palette images so we convert them all to one color mode|image_color_space_conversion
+random flips and crops help training but must not run when the model answers users|image_augmentation_training_only
+we take a few frames per second from every video clip|video_frame_sampling
+every video frame is resized to one fixed size and phone rotation must be respected|video_resolution_normalization
+the model sees fill values that differ between training and serving for blank cells|tabular_missing_value_imputation
+one huge outlier squeezes all the other scaled values together|tabular_numeric_standardization
+the category list is rebuilt on each deployment so label numbers shift|tabular_categorical_vocabulary_encoding

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "item_count": {
+      "type": "integer"
+    },
+    "modalities": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "modalities_without_entries": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "required": [
+          "modality",
+          "items"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "target_audience": {
+      "enum": [
+        "reviewer",
+        "student",
+        "machine_learning_engineer"
+      ]
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "title",
+    "target_audience",
+    "modalities",
+    "sections",
+    "item_count"
+  ],
+  "title": "checklist_document",
+  "type": "object"
+}

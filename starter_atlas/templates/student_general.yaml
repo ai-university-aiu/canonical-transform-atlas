@@ -1,0 +1,16 @@
+template_identifier: student_general
+target_audience: student
+title: "Student checklist"
+items:
+  - item_identifier: student_define_skew
+    text: "Can you explain in your own words what skew between training and serving means?"
+    severity: required
+    applies_to_modalities: []
+  - item_identifier: student_find_pattern
+    text: "Did you look for an approved atlas pattern before writing a new transformation?"
+    severity: required
+    applies_to_modalities: []
+  - item_identifier: student_test_one_example
+    text: "Did you run one example through both training and serving code and compare the results?"
+    severity: recommended
+    applies_to_modalities: []

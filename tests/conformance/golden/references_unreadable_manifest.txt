@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "storage_unavailable",
+    "error_kind": "storage_error",
+    "location": "tests/conformance/manifests/absent.yaml",
+    "message": "The file cannot be read: No such file or directory (os error 2)",
+    "remediation": "Check that the location exists and can be read or written."
+  },
+  "schema_version": "1.0.0"
+}
