@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=for-the-badge" alt="license Apache--2.0">
   <img src="https://img.shields.io/badge/language-Rust-orange?style=for-the-badge" alt="language Rust">
-  <img src="https://img.shields.io/badge/status-0.1.0%20built%20(local%20path%3B%20cloud%20untested)-yellow?style=for-the-badge" alt="status 0.1.0 built, local path tested, cloud adapters untested against a real cloud">
+  <img src="https://img.shields.io/badge/status-0.1.0%20built%20(local%20path%3B%20cloud%20tested%20on%20emulators%20only)-yellow?style=for-the-badge" alt="status 0.1.0 built, local path tested, cloud adapters untested against a real cloud">
   <img src="https://img.shields.io/badge/version-0.1.0-blue?style=for-the-badge" alt="version 0.1.0">
 </p>
 
@@ -24,20 +24,20 @@ Version 0.1.0 is **built, tested, and runs** on the open source software path (a
 | What | Result |
 |---|---|
 | Commands built | `search`, `match`, `show`, `checklist`, `validate_references`, `validate_atlas`, `verify_implementations`, `ownership_map`, `build_site`, `compile_atlas`, `schemas` |
-| Tests | Default build: 47 passed, 0 failed. With `--all-features`: 54 passed, 0 failed (London style with fakes, Chicago style, property, real Git, and whole-program tests) |
+| Tests | Default build: 47 passed, 0 failed. With `--all-features`: 57 passed (3 of them are emulator tests that skip unless EMULATOR_TESTS=1), 0 failed (London style with fakes, Chicago style, property, real Git, and whole-program tests) |
 | Conformance suite | 52 command cases with byte-exact golden outputs in `tests/conformance` |
 | Output formats | JSON (default), text, Markdown, HTML, DOT, SARIF; 13 published JSON schemas in `schemas` |
 | Code rules | English Readable Code checker: 0 violations; clippy: no warnings (default and `--all-features`) |
 | Platform tested | Linux on one machine only |
-| Cloud adapters | Built behind the feature flags `google_cloud`, `amazon_web_services`, and `microsoft_azure`; translation tested against a simulated in-memory store only; **real-cloud tests NOT RUN** |
+| Cloud adapters | Built behind the feature flags `google_cloud`, `amazon_web_services`, and `microsoft_azure`; tested against a simulated in-memory store and against three free open source emulators; **real-cloud tests NOT RUN** |
 
 ### Cloud storage adapters (optional, untested against a real cloud)
 
 | Cloud | Address form | Feature flag | Status |
 |---|---|---|---|
-| Google Cloud Storage | `gs://bucket/path` | `google_cloud` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
-| Amazon Simple Storage Service | `s3://bucket/path` | `amazon_web_services` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
-| Azure Blob Storage | `abfss://container@account.dfs.core.windows.net/path` | `microsoft_azure` | adapter BUILT, translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
+| Google Cloud Storage | `gs://bucket/path` | `google_cloud` | adapter BUILT, tested against fake-gcs-server 1.56.1 (7 of 7 checks; the adapter's own write is **not testable** there), real-cloud tests NOT RUN (untested) |
+| Amazon Simple Storage Service | `s3://bucket/path` | `amazon_web_services` | adapter BUILT, tested against Moto 5.2.7 (7 of 7 checks), real-cloud tests NOT RUN (untested) |
+| Azure Blob Storage | `abfss://container@account.dfs.core.windows.net/path` | `microsoft_azure` | adapter BUILT, tested against Azurite 3.38.0 (7 of 7 checks, blob endpoint only, not the dfs endpoint), real-cloud tests NOT RUN (untested) |
 
 No cloud may be called supported or tested. The default build has no new dependency and behaves exactly as before: the three address forms are recognized and stop with a storage error and exit code 3 (`cloud_adapter_not_built`). With a flag on, the matching address form is served through the same storage trait, using the platform's standard credential search (environment variables or an attached service identity) done by the open source `object_store` crate, so the core never sees a credential and no secret is printed. Addresses with empty or dotted path segments, backslashes, query marks, or number signs are refused before any request, an object over the 64 MiB size limit is refused after a size request and before download, and every cloud failure gives exit code 3.
 
@@ -55,13 +55,32 @@ cargo test --all-features
 
 The conformance case `cloud_location_not_built` expects a refusal, so it is skipped when a cloud feature is on; the rest of the suite is unchanged.
 
+### Testing the adapters against free open source emulators
+
+The tests in `tests/emulator_storage.rs` run the real adapters and the real program against storage emulators on your own computer. They skip with a printed note unless `EMULATOR_TESTS=1`, so a plain `cargo test` stays offline.
+
+| Platform | Emulator (version tested) | Licence (read from its LICENSE file) | Where to get it | Default local address |
+|---|---|---|---|---|
+| Amazon Simple Storage Service | Moto 5.2.7 | Apache-2.0 | https://github.com/getmoto/moto (`pip install "moto[server]"`, then `moto_server -p 5001`) | `127.0.0.1:5001` |
+| Google Cloud Storage | fake-gcs-server 1.56.1 | BSD 2-Clause | https://github.com/fsouza/fake-gcs-server | `127.0.0.1:4443` (plain http) |
+| Azure Blob Storage | Azurite 3.38.0 | MIT | https://github.com/Azure/Azurite (`npm install azurite`, then `azurite-blob`) | `127.0.0.1:10000` |
+
+```bash
+# with the three emulators already running on those ports
+EMULATOR_TESTS=1 cargo test --all-features --test emulator_storage -- --nocapture
+```
+
+Each platform runs seven checks: byte round trip, write, exists, sorted listing, missing object (exit code 3), oversized object refused without download, and the real program matching local results. Containers are named `canonical_transform_atlas_emulator_<process number>` and deleted afterwards. The adapters are pointed at the emulators only through each platform's standard variables: `AWS_ENDPOINT`, `AWS_ALLOW_HTTP`, dummy `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` for Amazon; `AZURE_STORAGE_USE_EMULATOR=true` and `AZURITE_BLOB_STORAGE_URL` for Azure (its public development account `devstoreaccount1`); and `STORAGE_EMULATOR_HOST` for Google, which the Google adapter now honours (a defect the emulator tests found and fixed).
+
+Limits, stated plainly: an emulator is an imitation and not the real service. fake-gcs-server does not implement the upload request the Google adapter sends, so the Google adapter's own write is untested (test objects are seeded through the emulator's JSON interface). Azurite offers the blob endpoint only, so the dfs endpoint that real `abfss://` addresses name is untested. Real credentials, permissions, latency, and throttling are untested everywhere.
+
 ### Not built in 0.1.0
 
 - **Real-cloud tests.** No cloud account was used, so no run against a real Google Cloud Storage bucket, Amazon Simple Storage Service bucket, or Azure Blob Storage container exists.
 - **The `serve` command and the read-only REST interface.**
 - **Thin libraries** for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
 - **Continuous integration examples** for GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines.
-- **Four-platform tests.** The compatibility matrix lists Google Cloud Platform, Amazon Web Services, and Microsoft Azure as adapter built, simulated tests only, and untested; none may be called supported.
+- **Four-platform tests.** The compatibility matrix lists Google Cloud Platform, Amazon Web Services, and Microsoft Azure as adapter built, tested against an emulator only, and untested against the real service; none may be called supported.
 
 ## Build and use
 
@@ -90,6 +109,7 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 
 ### Changelog
 
+- **Emulator tests (2026-12-23)** - the three cloud adapters now run against Moto, fake-gcs-server, and Azurite (3 new tests, 57 in all with every feature; 47 in the default build); one defect fixed (the Google adapter now honours `STORAGE_EMULATOR_HOST`); the Google adapter's own write and the Azure dfs endpoint remain untested; real-cloud tests NOT RUN.
 - **0.1.0 plus cloud storage adapters (2026-12-23)** - optional `google_cloud`, `amazon_web_services`, and `microsoft_azure` features serve `gs://`, `s3://`, and `abfss://` locations through the existing storage trait; 7 new tests with a cloud feature plus 4 address-parsing tests in every build; the crate version stays 0.1.0 because raising it would change SARIF conformance output bytes; untested against a real cloud.
 - **0.1.0 (2026-12-23)** - first build: eleven working commands, the starter atlas of 20 entries, 13 JSON schemas, local-folder and bundle atlas loading, waivers, and verification of canonical code references against Git.
 
@@ -101,10 +121,10 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v2.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v3.txt) | what was measured and decided, risks, and gate checklist |
-| [Completion](docs/6_Completion_v3.txt) | the honest status report, with what is not built |
-| [Demonstration](docs/7_Demonstration_v3.txt) | the scenarios that were really run, and those not run |
-| [Announcing paper](paper/canonical_transform_atlas_paper_v2.txt) | the scientific paper that announces version 0.1.0 with its optional cloud storage adapters, with measurements and limits |
+| [Refinement](docs/5_Refinement_v4.txt) | what was measured and decided, risks, and gate checklist |
+| [Completion](docs/6_Completion_v4.txt) | the honest status report, with what is not built |
+| [Demonstration](docs/7_Demonstration_v4.txt) | the scenarios that were really run, and those not run |
+| [Announcing paper](paper/canonical_transform_atlas_paper_v3.txt) | the scientific paper that announces version 0.1.0 with its optional cloud storage adapters and their emulator tests, with measurements and limits |
 
 ## How it is built
 

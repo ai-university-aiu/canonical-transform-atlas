@@ -1,0 +1,525 @@
+canonical_transform_atlas_paper_v3.txt
+
+Canonical Transform Atlas: A Searchable, Version-Controlled Catalog of Approved Data Preprocessing Patterns, Announcing Version 0.1.0 With Optional Cloud Storage Adapters
+
+Author: D. R. Dison, Founder of AIU (Artificial Intelligence University). Creator and Owner of PrologAI and Mentova. Open Researcher and Contributor ID (ORCID): 0009-0001-9246-5758. (https://www.linkedin.com/in/d-r-dison)
+
+Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)
+
+Abstract
+
+Machine learning teams prepare raw data before a model sees it, and the preparation must be done in the same way when the model is trained and when the model is used.
+
+When the two differ, the model quietly performs worse, and this mismatch is called training-serving skew.
+
+This paper announces Canonical Transform Atlas version 0.1.0 with its optional cloud storage adapters, a small open source program written in Rust that keeps a catalog of approved preprocessing patterns as ordinary text files in version control.
+
+Each pattern names its owning team, points at its approved code by an exact tag and commit in Git, the widely used version control program, lists the ways it is known to go wrong, and carries questions for reviewers.
+
+The program searches the catalog, matches a plain-language description to the closest approved pattern with an explained whole-number score, compiles review checklists, flags every pipeline that points at a missing, retired, or unapproved pattern, and checks that the approved code still exists at the recorded commit.
+
+In the default build, version 0.1.0 passes 47 automated tests and 52 byte-exact conformance cases, with 57 tests passing when the optional cloud adapters are switched on, and it ships with a starter catalog of 20 entries.
+
+On a generated catalog of 1000 entries, single commands finished in under 0.1 seconds on one laptop.
+
+On 20 descriptions written by the builder, the right pattern was in the top three for 19, an optimistic figure and not a fair estimate.
+
+Optional adapters let the catalog be read from gs://, s3://, and abfss:// addresses, which are the address forms of Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage, but they were tested only against a simulated store that keeps objects in memory and against three free open source emulators running on the same computer, which imitate the clouds without being the clouds, and never against a real cloud, so none of the three clouds may be called supported or tested.
+
+A web service, libraries for other languages, and tests on more than one platform are not built, and this paper says so plainly.
+
+Introduction And Problem
+
+A machine learning model learns from numbers, but the world gives us spreadsheets, sentences, sound recordings, and pictures.
+
+Preprocessing is the cleaning and reshaping of that raw data before the model sees it, such as filling empty cells or resizing a picture.
+
+One preprocessing step is a transformation, and a pattern is a named, documented recipe for one kind of transformation.
+
+The kind of data a pattern handles is its modality, and this tool recognizes five: tabular, text, audio, image, and video.
+
+Preprocessing is performed twice in the life of a model: once on the training data, and again on every new piece of data the trained model is asked about, which is called serving.
+
+If the two performances differ, the model receives numbers that mean something different from what it learned, and its predictions get worse without any error message.
+
+That mismatch is skew.
+
+A common cause is a statistic that should have been frozen at training time but is recomputed on the data being served.
+
+Fragile data pipelines and glue code in machine learning systems are discussed by Sculley and colleagues in their paper on hidden technical debt, and practical advice on avoiding skew is given in the Rules of Machine Learning guide by Martin Zinkevich, both listed under References.
+
+In many organizations the answer to which recipe is approved lives in a few people's heads and in wiki pages that go stale.
+
+A wiki page cannot be checked by a machine, so nobody can ask it which projects still use a retired recipe, who owns a recipe, or whether the code it points at has changed.
+
+Canonical Transform Atlas is built to make that knowledge searchable, owned, versioned, and checkable.
+
+The word atlas names the whole catalog, held as a folder of text files, and canonical means the single approved, reference way of doing a transformation.
+
+Design Principles
+
+The tool follows a short list of principles that were written down before any code existed.
+
+• One approved answer per transformation - the atlas gives a single named pattern, not a menu of opinions.
+
+• Every decision is explainable - a match, a checklist item, or a violation comes with the plain-English reason it was produced.
+
+• The atlas is text in version control - patterns are reviewed, dated, and attributable like any code change, and the tool never writes to the atlas.
+
+• Same input, same answer - results do not depend on the machine, the clock, or the cloud, and every date comparison uses a date that is passed in.
+
+• Fail visibly - a reference the tool cannot resolve is reported, never skipped.
+
+• Open formats only - everything the tool writes is JavaScript Object Notation (JSON), HyperText Markup Language (HTML), Markdown, DOT, or the Static Analysis Results Interchange Format (SARIF).
+
+JSON is a plain-text format for structured data that almost every programming language can read.
+
+DOT is an open text format for describing graphs that drawing programs turn into pictures.
+
+SARIF is an open standard, published as version 2.1.0 by the Organization for the Advancement of Structured Information Standards, that code-review systems use to show findings next to the lines they concern.
+
+Two choices follow from these principles.
+
+First, matching uses word-based scoring with whole-number arithmetic instead of learned text embeddings, because embeddings cannot be explained in plain words and can differ between machines.
+
+Second, the atlas is a folder of files in a Git repository instead of a database service, because files give review history, offline use, and portability at no cost, and Git is the widely used version control program that records every change to a set of files.
+
+The tool never sits in the live request path, so it cannot block production traffic.
+
+How The Tool Works
+
+The Atlas Entry
+
+An atlas entry is one file written in YAML Ain't Markup Language (YAML), a human-friendly text format for structured data.
+
+It holds a pattern identifier, a name, a modality, a summary, aliases that are other names people use for the pattern, and problem tags that name the problems it solves.
+
+It also holds the owning team, a recommended tool, review questions, and the date the canonical code was last verified.
+
+The lifecycle status is approved, deprecated, or unapproved, and a deprecated pattern is one that has been officially retired, so it carries a deprecation date and the identifier of its replacement.
+
+A canonical implementation reference made of a repository location, a version tag, and a commit hash names the exact code.
+
+Each known skew risk has an identifier, a description, a severity of low, medium, or high, and a detection hint.
+
+The atlas also has a small file named atlas.yaml that lists the teams and two limits: the longest permitted time since a reference was last verified, and the longest permitted waiver.
+
+It holds checklist templates for three audiences: reviewers, students, and machine learning engineers.
+
+The starter atlas committed with the tool has 20 entries: 7 tabular, 4 text, 3 audio, 4 image, and 2 video.
+
+Of these, 17 are approved, 2 are deprecated and each names a replacement, and 1 is unapproved, spread across four teams.
+
+It was written by the builder, and its entries point at an example repository that does not exist.
+
+Search And Match
+
+The search command filters entries exactly by modality or by problem tag, and ranks them by a text query when one is given.
+
+Deprecated and unapproved entries are hidden unless the include_deprecated option is given.
+
+The match command takes a plain-language description of a preprocessing setup and returns the closest approved pattern.
+
+It works in five steps, all with whole numbers.
+
+• The description is lowercased and split into words at every character that is not a letter or digit, so accented letters are kept.
+
+• A list of 33 filler words such as the, with, and over is removed, a final letter s is dropped from words longer than three letters that do not end in ss, and repeated words are dropped.
+
+• For each remaining word, the entry is searched from the strongest field to the weakest, and the word earns only the first weight found: 30 for the name or an alias, 20 for a problem tag, and 10 for the summary or the recommended tool.
+
+• The score is the sum of the earned weights times 1000, divided by 30 times the number of words, so a description whose every word is in the name or aliases scores 1000.
+
+• Entries are ordered by score, and ties are broken by pattern identifier and then file path, so the order is the same on every machine.
+
+If the best score is below the match threshold, which is 150 out of 1000 by default, the answer is no_match instead of a guess.
+
+If the best entry beats the second by less than the ambiguity margin, which is 40 points by default, the answer is ambiguous, and otherwise it is matched.
+
+The best entry is returned with up to two alternates, and a deprecated or unapproved pattern is never returned.
+
+The answer carries each matched word, the field it was found in, and the weight it earned.
+
+It also carries the best entry's known skew risks and review questions, so a person who asks how to fill empty values is shown, in the same answer, the standard way that practice goes wrong.
+
+This is the main idea of the tool: finding the recipe and being warned about its failure modes are one action.
+
+Checklists, Manifests, And Waivers
+
+The checklist command builds a review checklist from the modalities a project uses, given as a list or read from a project manifest.
+
+It starts from the templates for the chosen audience, adds the review questions and skew risks of the relevant approved entries, and removes duplicates, and each item is marked required or recommended.
+
+A manifest is a small file in which a project lists its pipelines, the transformations they use, and the atlas pattern each transformation claims to follow.
+
+The validate_references command reports an error when a pattern does not exist, exists but is not approved, is deprecated, or has the wrong modality, and a warning when the pinned version differs from the canonical version.
+
+For a deprecated pattern the message names the replacement.
+
+Each finding carries a stable rule identifier such as reference_missing, reference_unapproved, or reference_deprecated.
+
+A waiver is a written, time-limited permission to keep using a pattern that would otherwise be flagged.
+
+It must name an owner, a reason, a creation date, and an expiry date, it may not last longer than 90 days by default, and it can never suppress a reference to a pattern that does not exist.
+
+A valid waiver turns the finding into a waived finding, which is shown but does not count toward the exit code, and when the expiry date passes the finding returns with a waiver_expired error.
+
+Verifying Code, Ownership, And Bundles
+
+The verify_implementations command asks Git whether the code each entry points at is still there.
+
+It resolves the recorded version tag to a commit and reports an error if the tag or repository is missing, or if the tag now points at a different commit than the recorded one, which is reported as implementation_tag_moved.
+
+It warns when the last verification date is older than the permitted age, which defaults to 90 days.
+
+With the run_tests option it also runs the entry's own test command, but that option is off by default because it runs whatever command the entry holds.
+
+The ownership_map command links each team to the entries it owns, as JSON or as a DOT graph.
+
+The compile_atlas command writes the whole atlas as one JSON bundle file carrying a hash, which is the SHA-256 fingerprint of its own content, recomputed and compared when the bundle is loaded.
+
+SHA-256 is the Secure Hash Algorithm with a 256-bit result, specified in the Secure Hash Standard of the United States National Institute of Standards and Technology.
+
+The build_site command writes a static website with one page per entry, modality, and team, plus a search index, and the validate_atlas command checks the atlas itself.
+
+Data Formats And Interfaces
+
+Every command reads from and writes to a location.
+
+Four forms of location are recognized: a local path, a gs:// address, an s3:// address, and an abfss:// address.
+
+In the default build only local paths work, and the other three stop with a clear storage error and exit code 3, saying that the adapter is not built.
+
+Three optional feature flags, google_cloud, amazon_web_services, and microsoft_azure, which are switches given to cargo when the program is built, add the adapters for the three cloud forms, and a build without a flag has no cloud code and no cloud dependency at all.
+
+The cloud forms are gs://bucket/path, s3://bucket/path, and abfss://container@account.dfs.core.windows.net/path, and an address with an empty segment, a dotted segment, a backslash, a query mark, or a number sign is refused before any request, so a path cannot climb out of the atlas.
+
+Each adapter finds credentials through the platform's standard environment search done by the open source object_store crate, so the core never sees a credential and no secret is written to any output or error, and these adapters have been exercised only on a simulated store and on emulators that accept dummy keys or none, and the real credential search has not been run.
+
+When an object is read, its size is requested first and an object over the 64 MiB limit is refused without being downloaded, and a missing object, a denied request, or an unreachable service gives exit code 3.
+
+A location may name an atlas folder or a single compiled bundle file, and the two give the same answers.
+
+The default output is JSON, printed with keys sorted, two-space indentation, and a final newline by one small function, so the bytes do not depend on library settings.
+
+Every command can also write text, Markdown, and HTML, the ownership_map command can write DOT, and the validate_references, validate_atlas, and verify_implementations commands can write SARIF.
+
+Thirteen JSON schemas are published in the schemas folder, embedded in the program, and printed by the schemas command, and a JSON schema is a machine-checkable description of what a JSON document must contain.
+
+The program tells its caller how it ended through an exit code, a small number where zero means success.
+
+Exit code 1 means the command ran and found problems, exit code 2 means a usage, configuration, or schema error, exit code 3 means an unreadable location or repository, and exit code 4 means an internal error.
+
+When the output format is JSON, every error is also printed as an error document with an error kind, an error code, a message, and a remediation sentence.
+
+Options are written in snake_case with two leading hyphens, such as --atlas_location, and the as_of_date option fixes the date used for every date comparison so a run can be repeated exactly.
+
+The Specification also describes a serve command with a read-only Representational State Transfer (REST) interface, a standard way for programs to call a service over the web, but that command is not built and answers with exit code 2.
+
+Implementation
+
+Canonical Transform Atlas is one Rust crate holding a library and a command-line program, and Rust is a programming language known for memory safety.
+
+The library holds every decision, and the program only reads arguments and picks the exit code.
+
+The source is 33 files with 3360 lines in total, each file is a module named in lowercase snake_case from whole English words, and every function name begins with its module name, as in pattern_matching or waiver_handling.
+
+The core uses four outside libraries under permissive licenses, with the program itself released under the Apache-2.0 license: serde and serde_json for data, serde_yaml for YAML, and sha2 for SHA-256, and it uses no cloud vendor Software Development Kit (SDK), which is the code library a vendor supplies for its services.
+
+The optional cloud adapters sit in separate files, one for each platform plus one shared file, and they use the open source object_store crate under the Apache-2.0 license with the tokio and futures crates, and a default build compiles none of the three, which was checked by comparing the normal dependency tree before and after, 35 lines both times.
+
+Three decisions keep the results repeatable and the program safe.
+
+• Dates - the program has its own small date arithmetic that counts days from 1 January 1970, and the clock is read in exactly one place, the main program, to supply the default as_of_date.
+
+• Parsing - atlas files, manifests, and descriptions are treated as untrusted, so files over 1 mebibyte (1,048,576 bytes) and documents nested deeper than 32 levels are refused, YAML anchors and aliases, which can expand without bound, are refused by a line scan, and paths that climb out of the atlas folder and symbolic links are refused.
+
+• Git - the installed Git program is called through a small repository adapter with prompts switched off, so a missing credential fails instead of hanging, and a repository location that begins with a hyphen is refused so it cannot be mistaken for a Git option.
+
+The code follows a rule called English Readable Code (ERC), under which every line carries a plain-English comment above it that states what the line does and why it exists.
+
+A test inside the suite reads every Rust file and fails if a file passes 500 lines, a function passes 50 lines, or a code line lacks its comment, and the Completion document reports a separate checker script with 0 violations.
+
+Testing Method
+
+Two styles of test-driven development (TDD), which means writing an automated check first and then just enough code to pass it, were both used.
+
+The London school replaces a unit's collaborators with hand-written fakes and checks the calls made to them, and the Chicago school uses real collaborators and checks the resulting answers.
+
+The 47 tests of the default build are in nine files, and 10 more run when a cloud feature is on, which makes 57.
+
+• boundaries - 12 London style tests that use fakes for storage, the repository adapter, the process runner, and the log sink.
+
+• core_logic - 11 Chicago style tests of the matching, waiver, date, and validation logic.
+
+• conformance_replay - 5 tests that replay the conformance suite.
+
+• git_verification - 5 tests that build real temporary Git repositories, move tags, and run failing and never-ending test commands.
+
+• properties - 5 property tests, which check a rule over many randomly generated inputs, with 256 random cases per property by default.
+
+• cloud_locations - 4 Chicago style tests of cloud address parsing, covering good forms, trailing slashes, empty paths, dotted and empty segments, and malformed containers and Azure forms, and these run in every build.
+
+• cloud_translation - 2 Chicago style tests that exist only with a cloud feature, which load the starter atlas through gs://, s3://, and abfss:// addresses on an in-memory simulated store and compare the result with the local load, and which write, read, list, and check objects.
+
+• cloud_recording - 5 London style tests that exist only with a cloud feature, which use a hand-written fake store that records each requested path, and which check that the size is requested before the content, that a bad or foreign address makes no request, and that missing, denied, unauthenticated, unreachable, and oversized cases give the expected exit codes without copying any secret into an error.
+
+• emulator_storage - 3 Chicago style tests that exist only with a cloud feature, one per platform, and that skip with a printed note unless the environment variable EMULATOR_TESTS is 1, so that plain cargo test never touches a network.
+
+◦ With the switch on, each runs seven checks against a free open source emulator on 127.0.0.1, namely a byte-for-byte round trip, the adapter's own write, exists, sorted listing, a missing object with exit code 3, an oversized object refused without being downloaded, and the real program giving the same answers on the emulator as on local files.
+
+◦ The three emulators are Moto 5.2.7 for Amazon Simple Storage Service (Apache License 2.0), fake-gcs-server 1.56.1 for Google Cloud Storage (two-clause Berkeley Software Distribution license), and Azurite 3.38.0 for Azure Blob Storage (MIT license).
+
+• system_behaviour - 5 whole-program tests, including a read-only proof, the bundle, the static site, the real built program, and the source rules.
+
+The conformance suite lives in tests/conformance.
+
+It holds 52 command cases, each with a saved expected output called a golden file, 11 manifests, one deliberately broken atlas, a committed atlas bundle, and 20 plain-language descriptions each paired with the entry that should be found.
+
+Every case is replayed in process and compared byte for byte, run twice to prove repeatability, and every JSON golden file is checked against its published schema.
+
+The read-only test hashes the entire starter atlas before and after running every command and fails if anything changed.
+
+A conformance snapshot records what the program did on the day the file was saved.
+
+It protects against accidental change, but it is not proof that the saved answer is correct, because the same person wrote both the program and the expected outputs.
+
+A Worked Example
+
+This example uses the starter atlas and one sentence, run from the repository folder after cargo build --release.
+
+./target/release/canonical_transform_atlas match --atlas_location starter_atlas --description_text "we fill empty age values with the column average computed over whatever data is being served"
+
+The sentence has 16 words.
+
+Six are filler words that are removed: we, with, the, over, whatever, and is.
+
+The word values becomes value, which leaves 10 distinct words: fill, empty, age, value, column, average, computed, data, being, and served.
+
+Five of them matched the entry named Missing Value Imputation.
+
+• The words fill, empty, and value were found in the name or an alias and each earned weight 30.
+
+• The word column was found in the summary and earned weight 10.
+
+• The word data was found in the problem tag data_cleaning and earned weight 20, a somewhat accidental match because the tag is split at the underscore.
+
+• The words age, average, computed, being, and served matched nothing.
+
+The total weight is 30 plus 30 plus 30 plus 10 plus 20, which is 120, and the score is 120 times 1000 divided by 30 times 10, which is 400.
+
+The program printed the following, shortened here to its main fields.
+
+match_status: matched
+
+best_match: tabular_missing_value_imputation, score 400, owner_team data_platform_team
+
+alternates: tabular_outlier_clipping with score 200, and tabular_numeric_standardization with score 166
+
+The best score of 400 is above the threshold of 150 and beats the second score by 200 points, which is more than the margin of 40, so the status is matched.
+
+The answer also lists two known skew risks.
+
+The first is serving_statistics_differ, of high severity, in which statistics used for filling are computed on the data being served instead of the frozen training statistics.
+
+The second is missingness_changes, of medium severity, in which the share of empty cells in serving differs from training.
+
+This shows a strength and a weakness at once.
+
+The strength is that the person was shown the high severity risk that matches the very mistake in their sentence.
+
+The weakness is that the program did not understand that phrase, because whatever and served contributed nothing, and the risk appeared only because it is attached to the entry.
+
+Matching finds a recipe by its vocabulary and nothing more.
+
+The second example checks a manifest, bad.yaml, with three planted faults: a deprecated pattern, an unapproved pattern, and a pattern that does not exist.
+
+./target/release/canonical_transform_atlas validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/bad.yaml --as_of_date 2026-12-23
+
+The program printed three errors: reference_missing for tabular_does_not_exist, reference_unapproved for tabular_ad_hoc_log_transform, and reference_deprecated for tabular_numeric_min_max_scaling with the message to move to the replacement pattern tabular_numeric_standardization.
+
+The verdict was fail and the exit code was 1.
+
+The clean manifest clean.yaml gave no findings, the verdict pass, and exit code 0.
+
+A third run adds a waiver that expires on 2027-01-15 for the deprecated pattern.
+
+With the as_of_date option set to 2026-12-23, the deprecated finding was shown as waived and two errors remained.
+
+With the as_of_date option set to 2027-02-01, the same files gave a waiver_expired error and the deprecated finding came back unwaived, for four errors in total.
+
+Results And Measurements
+
+Figures marked re-run were measured again by the author of this paper on the same laptop while writing it, and figures marked reported are quoted from the Completion document.
+
+Tests And Code Checks
+
+• Re-run - cargo test passed 47 tests and failed none in the default build, and cargo test --all-features passed 57 tests and failed none, in the ten files named in the section Testing Method.
+
+• Re-run - EMULATOR_TESTS=1 cargo test --all-features passed the same 57 tests, and the three emulator tests printed 21 PASS lines, 7 for each platform, and one LIMIT line saying that the adapter's own write to Google could not be tested, because fake-gcs-server does not implement the upload request that the adapter sends.
+
+• Re-run - one defect was found by the emulator tests and fixed, namely that the Google adapter had no standard way to be pointed at an emulator, so it now reads the standard variable STORAGE_EMULATOR_HOST when it is set.
+
+• Re-run - the cargo clippy tool, the standard Rust code linter, printed no warnings on the library, program, and tests, both with cargo clippy --all-targets and with cargo clippy --all-targets --all-features.
+
+• Re-run - the English Readable Code checker script reported 0 violations on all 33 source files and 9 test files.
+
+• Re-run - the conformance folder holds 52 command cases and 52 golden output files, and the default release program is 1,698,208 bytes, about 1.7 megabytes, while the release program built with all three cloud features is 9,806,824 bytes, about 9.8 megabytes.
+
+Matching Quality
+
+On the 20 planned descriptions, the right entry was first for 17 and among the top three for 19, which is 95 percent, and both figures were re-run by feeding each description to the match command.
+
+The one miss was the description saying that one huge outlier squeezes all the other scaled values together, where the expected entry was tabular_numeric_standardization, but the program ranked tabular_outlier_clipping first and standardization did not reach the top three.
+
+The Refinement document reports that the default threshold of 150 was chosen on these same descriptions, and that at a threshold of 200 only 16 of 20 were found and 3 wrongly gave no_match.
+
+These figures are optimistic for three reasons.
+
+The descriptions were written by the builder with the atlas in view, the threshold was tuned on the same 20 descriptions it is scored on, and the atlas has only 20 entries.
+
+The 95 percent result meets the target of nine in ten set in the Definition, but it is not a fair estimate of how real teammates will phrase things.
+
+The ambiguity margin of 40 is a placeholder, because no description produced an ambiguous answer and the path was tested only with a deliberate tie.
+
+Finding Bad References
+
+According to the Completion document, 11 manifests were used, every planted fault was found with its own rule identifier, and the clean manifest and the JSON-format manifest passed.
+
+Three of them, bad, clean, and waived, were re-run, with the results shown in the section A Worked Example.
+
+Eleven is fewer than the 30 originally planned, and the faults were planted by the builder, so this shows the rules work as written and not that they catch every real mistake.
+
+Speed And Memory
+
+A catalog of 1000 entries was generated by copying one starter entry 980 times with new identifiers and adding the copies to the 20 starter entries, so real entries with longer text could be somewhat slower.
+
+Each command was run three times with the release program under the standard time utility on a laptop with a 12th Generation Intel Core i7-12700H processor and 20 logical processors running Linux.
+
+These are three single runs per command, not averages, and they include loading the atlas from disk.
+
+• Re-run - validate_atlas took 0.06 to 0.07 seconds, with a peak memory of about 5.7 to 6.0 megabytes.
+
+• Re-run - search by modality and problem took 0.07 to 0.08 seconds, with about 5.8 megabytes.
+
+• Re-run - match took 0.06 to 0.07 seconds, with about 6.4 to 6.8 megabytes.
+
+• Re-run - checklist for all five modalities took 0.08 to 0.09 seconds, with about 9.8 to 10.0 megabytes.
+
+The Completion document reports the same kind of single runs of 0.052 to 0.083 seconds, including 0.083 seconds for validate_references on a manifest of 500 transformations, against planned targets between 0.2 and 0.5 seconds.
+
+Repeatability
+
+For the same match description, the SHA-256 hash of the printed answer was identical across two runs on the starter atlas folder and one run on a bundle compiled from that folder, which shows repeatability on one machine and not identity across different computers, because none were tried.
+
+Limitations And What Is Not Built
+
+Not Built
+
+• Any run against a real Google Cloud Storage bucket, a real Amazon Simple Storage Service bucket, or a real Azure Blob Storage container, because no cloud account was used, so the adapters that were built are untested against a real cloud even though they passed against emulators, and the default build still cannot use gs://, s3://, or abfss:// addresses at all.
+
+• The serve command, the read-only REST interface, and the platform adapter for secrets that only serve would have needed.
+
+• Thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp, and the shared conformance check for libraries.
+
+• Continuous integration example files for GitHub Actions, Google Cloud Build, Amazon Web Services CodeBuild, and Azure Pipelines.
+
+• The include_generated_time option, and any byte-identity comparison across four platform types on real services, because the comparisons that were run used only a simulated store and emulators.
+
+• Mutation testing, a dependency vulnerability check in continuous integration, and a formal security review.
+
+• Portable Document Format study guides and signing of atlas bundles, which the Specification postponed.
+
+Tested Platforms
+
+The tool was tested on Linux, on one machine.
+
+The local path on macOS and Windows is untested, and the run_tests option is known to need a Unix shell.
+
+For Google Cloud Platform, Amazon Web Services, and Microsoft Azure, the adapter is built and was tested against the named free open source emulator only, and the real-cloud tests were not run, so each is untested against the real service, and none of them may be called supported.
+
+The emulators have limits - fake-gcs-server does not implement the upload request, so the Google write was not tested, and Azurite offers only the blob endpoint and not the dfs endpoint that real abfss addresses name, so that endpoint was not tested.
+
+In the same way, the conformance suite passes unchanged only in the default build, and when a cloud feature is on the one case that expects a gs:// address to be refused is skipped by the replay test.
+
+Known Weaknesses And Review Items
+
+• Matching is word-based, so it can miss good matches, as the one miss in 20 shows, and it understands no meaning beyond shared words.
+
+• Markdown output does not escape atlas text, and only HTML output is escaped, which falls short of what the Architecture asked for.
+
+• The validate_atlas command cannot name source files when run on a compiled bundle, because bundles do not keep file paths.
+
+• The bundle hash detects damage or editing, but it is not a signature and does not prove who made the bundle.
+
+• The run_tests option executes whatever command an entry holds, so the atlas must be trusted before it is used.
+
+• The serde_yaml library is marked by its maintainers as no longer developed, and replacing it is a recorded task.
+
+• The Git verification was tested only on temporary repositories built by the tests, and running verify_implementations on the starter atlas reports every entry as unresolvable.
+
+• The ambiguity margin should be revisited with real descriptions, the five-minute newcomer test in the Definition was not run, and the Owner sign-off is not recorded.
+
+The tool does not prevent skew.
+
+The honest claim is narrower: it makes the approved and the retired patterns, their owners, their known risks, and their exact code easy to see and check.
+
+The starter atlas was written by the builder, so the demonstration shows that the tool works and says nothing about whether any real organization's patterns are good.
+
+Reproducing The Results
+
+You need Linux, the Rust toolchain from the official Rust site, and the Git program.
+
+Run every command from the repository folder so the relative paths resolve.
+
+cargo build --release
+
+cargo test
+
+The test command should report 47 tests passed across nine test files and no failures, and the program is then at target/release/canonical_transform_atlas.
+
+To try the optional adapters, run cargo test --all-features, which should report 57 tests passed, and, if the three emulators are running on their usual local ports, run EMULATOR_TESTS=1 cargo test --all-features --test emulator_storage, which should report 3 tests passed, and cargo build --release --all-features, and note that using a real cloud address with that program would contact the cloud with whatever credentials the environment holds, which this paper did not do.
+
+The following commands use the fixed date so that outputs repeat exactly.
+
+./target/release/canonical_transform_atlas search --atlas_location starter_atlas --modality tabular --problem missing_values
+
+./target/release/canonical_transform_atlas match --atlas_location starter_atlas --description_text "we fill empty age values with the column average computed over whatever data is being served"
+
+./target/release/canonical_transform_atlas validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/bad.yaml --as_of_date 2026-12-23
+
+./target/release/canonical_transform_atlas validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/waived.yaml --as_of_date 2027-02-01
+
+./target/release/canonical_transform_atlas validate_atlas --atlas_location starter_atlas
+
+To repeat the timing, copy the starter_atlas folder, add 980 copies of one entry file with new pattern_identifier values, and run each command under the standard time utility.
+
+Times will differ on other machines, so treat the numbers in this paper as one laptop's results.
+
+The command verify_implementations is left out of the list, because the starter atlas entries point at a repository that does not exist and the command would try to reach the network, so it is tested on temporary repositories in the test file git_verification.
+
+Conclusion
+
+Canonical Transform Atlas version 0.1.0 turns a familiar organizational problem, not knowing which preprocessing recipe is approved, who owns it, and how it fails, into checks that a program can answer and a reviewer can read.
+
+Its central bet is that a small, strict, reviewed catalog held as text in version control will be used more than a large, loose one, and that every answer is worth more when it comes with its reason.
+
+What exists today is a local program with eleven working commands, 13 published schemas, a starter atlas of 20 entries, 47 passing tests in the default build and 57 with the cloud features, 52 byte-exact conformance cases, and single-run speeds under a tenth of a second on a 1000-entry catalog.
+
+What does not yet exist is what would make it a tool for a whole organization on any cloud: tests of the cloud adapters against a real cloud, the web service, the libraries for other languages, tests on other platforms, a security review, and matching measured on descriptions written by real teammates.
+
+The bet would be proven wrong if teams routinely bypass the atlas because matching is too weak, or if entries go stale faster than they are verified, and real use will show which.
+
+References
+
+• Sculley, D., and colleagues. Hidden Technical Debt in Machine Learning Systems. Advances in Neural Information Processing Systems 28, 2015.
+
+• Zinkevich, Martin. Rules of Machine Learning: Best Practices for ML Engineering. Google, published online.
+
+• National Institute of Standards and Technology. Secure Hash Standard (SHS), Federal Information Processing Standards Publication 180-4.
+
+• Organization for the Advancement of Structured Information Standards. Static Analysis Results Interchange Format (SARIF) Version 2.1.0.
+
+• The Apache Software Foundation. Apache License, Version 2.0.
+
+Copyright (C) 2026 by D. R. Dison (LinkedIn) All rights reserved. No part of this work may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, electronic, mechanical, photocopying, recording, or otherwise, without the prior written permission of the publisher, D. R. Dison, except as provided by U.S. Copyright Law or for the use of brief quotations in a review. Acknowledgment: This work was produced with the aid of various technological tools, including Work Processing Tools (WPT), Desktop Publishing Tools (DPT), Image Processing Tools (IPT), and Artificial Intelligence Tools (AIT).
