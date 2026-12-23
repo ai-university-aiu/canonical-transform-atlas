@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "description_required",
+    "error_kind": "usage_error",
+    "location": "command_line",
+    "message": "Give exactly one of --description_text or --description_file.",
+    "remediation": "Check the option names and values against the command description."
+  },
+  "schema_version": "1.0.0"
+}

@@ -1,0 +1,70 @@
+{
+  "alternates": [
+    {
+      "name": "Outlier Clipping",
+      "pattern_identifier": "tabular_outlier_clipping",
+      "score": 200
+    },
+    {
+      "name": "Numeric Standardization",
+      "pattern_identifier": "tabular_numeric_standardization",
+      "score": 166
+    }
+  ],
+  "best_match": {
+    "known_skew_risks": [
+      {
+        "description": "Statistics used for filling are computed on the data being served instead of the frozen training statistics.",
+        "detection_hint": "Check that the fill values in serving equal the fill values saved at training time.",
+        "risk_identifier": "serving_statistics_differ",
+        "severity": "high"
+      },
+      {
+        "description": "The share of empty cells in serving differs from training, so the filled values mean something different.",
+        "detection_hint": "Compare the empty-cell rate of each column between training and serving samples.",
+        "risk_identifier": "missingness_changes",
+        "severity": "medium"
+      }
+    ],
+    "matched_terms": [
+      {
+        "field": "name_or_alias",
+        "term": "fill",
+        "weight": 30
+      },
+      {
+        "field": "name_or_alias",
+        "term": "empty",
+        "weight": 30
+      },
+      {
+        "field": "name_or_alias",
+        "term": "value",
+        "weight": 30
+      },
+      {
+        "field": "summary_or_recommended_tool",
+        "term": "column",
+        "weight": 10
+      },
+      {
+        "field": "problem_tags",
+        "term": "data",
+        "weight": 20
+      }
+    ],
+    "modality": "tabular",
+    "name": "Missing Value Imputation",
+    "owner_team": "data_platform_team",
+    "pattern_identifier": "tabular_missing_value_imputation",
+    "recommended_tool": "frozen imputer asset",
+    "review_questions": [
+      "Is the fill value taken from the training split only?",
+      "Is a missing-value indicator column kept so the model can see which values were filled?"
+    ],
+    "score": 400
+  },
+  "explanation": "The word fill was found in name_or_alias with weight 30. The word empty was found in name_or_alias with weight 30. The word value was found in name_or_alias with weight 30. The word column was found in summary_or_recommended_tool with weight 10. The word data was found in problem_tags with weight 20.",
+  "match_status": "ambiguous",
+  "schema_version": "1.0.0"
+}

@@ -1,0 +1,25 @@
+pattern_identifier: tabular_categorical_vocabulary_encoding
+name: "Categorical Vocabulary Encoding"
+modality: tabular
+summary: "Turns category labels into numbers using a vocabulary that is built once from training data and then frozen. Labels never seen in training map to a reserved unknown slot. The vocabulary file is versioned with the model."
+aliases: ["one hot encoding", "category encoding", "label encoding"]
+problem_tags: ["categorical_columns", "unseen_categories"]
+owner_team: data_platform_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.2
+  commit_hash: 4104ad6161bd344518b7f6150a1d7e893b473e90
+implementation_test_command: "cargo test --test tabular_categorical_vocabulary_encoding"
+known_skew_risks:
+  - risk_identifier: vocabulary_rebuilt
+    description: "The vocabulary is rebuilt at serving time so category numbers shift."
+    severity: high
+    detection_hint: "Compare the vocabulary file hash in training and serving."
+  - risk_identifier: unseen_category_crash
+    description: "A new category appears in serving and breaks or silently remaps."
+    severity: medium
+    detection_hint: "Send a never-seen label through the pipeline and check it lands in the unknown slot."
+recommended_tool: "frozen vocabulary asset"
+review_questions: ["Is the vocabulary frozen and stored with the model?", "Where do unseen labels go?"]
+last_verified_on: 2026-12-01

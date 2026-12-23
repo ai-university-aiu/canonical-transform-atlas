@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "pattern_unknown",
+    "error_kind": "not_found_error",
+    "location": "nothing_here",
+    "message": "The pattern nothing_here is not in the atlas.",
+    "remediation": "Run search to find the right identifier."
+  },
+  "schema_version": "1.0.0"
+}

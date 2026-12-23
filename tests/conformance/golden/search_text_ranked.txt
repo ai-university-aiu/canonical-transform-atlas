@@ -1,0 +1,51 @@
+{
+  "query": {
+    "include_deprecated": false,
+    "limit": 3,
+    "modality": null,
+    "problem": null,
+    "text": "tokenizer"
+  },
+  "result_count": 3,
+  "results": [
+    {
+      "known_skew_risk_count": 1,
+      "lifecycle_status": "approved",
+      "matched_fields": [
+        "name_or_alias"
+      ],
+      "modality": "text",
+      "name": "Tokenization With Frozen Vocabulary",
+      "owner_team": "language_team",
+      "pattern_identifier": "text_tokenization_frozen_vocabulary",
+      "recommended_tool": "frozen vocabulary asset",
+      "relevance_score": 1000,
+      "summary": "Splits text into tokens using a tokenizer and vocabulary that are frozen and versioned with the model. Training and serving load the identical vocabulary file."
+    },
+    {
+      "known_skew_risk_count": 1,
+      "lifecycle_status": "approved",
+      "matched_fields": [],
+      "modality": "audio",
+      "name": "Audio Loudness Normalization",
+      "owner_team": "speech_team",
+      "pattern_identifier": "audio_loudness_normalization",
+      "recommended_tool": "named library function",
+      "relevance_score": 0,
+      "summary": "Scales each audio clip to a target loudness before feature extraction. The target is fixed in the pattern and applied per clip in the same way in training and serving."
+    },
+    {
+      "known_skew_risk_count": 2,
+      "lifecycle_status": "approved",
+      "matched_fields": [],
+      "modality": "audio",
+      "name": "Audio Resampling And Mel Spectrogram",
+      "owner_team": "speech_team",
+      "pattern_identifier": "audio_resampling_and_mel_spectrogram",
+      "recommended_tool": "named library function",
+      "relevance_score": 0,
+      "summary": "Converts audio to one fixed sample rate and then to a mel spectrogram with fixed window and hop sizes. The sample rate and spectrogram settings are written into the pattern."
+    }
+  ],
+  "schema_version": "1.0.0"
+}

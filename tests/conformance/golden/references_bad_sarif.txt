@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/conformance/manifests/bad.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The pattern tabular_does_not_exist is not in the atlas. Fix: Choose an existing pattern or ask the owning team to add one."
+          },
+          "ruleId": "reference_missing"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/conformance/manifests/bad.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The pattern tabular_ad_hoc_log_transform exists but is not approved. Fix: Use an approved pattern instead."
+          },
+          "ruleId": "reference_unapproved"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/conformance/manifests/bad.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The pattern tabular_numeric_min_max_scaling is deprecated. Move to the replacement pattern tabular_numeric_standardization. Fix: Move to the replacement pattern tabular_numeric_standardization."
+          },
+          "ruleId": "reference_deprecated"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "canonical_transform_atlas",
+          "rules": [
+            {
+              "id": "reference_deprecated",
+              "name": "reference_deprecated",
+              "shortDescription": {
+                "text": "reference_deprecated"
+              }
+            },
+            {
+              "id": "reference_missing",
+              "name": "reference_missing",
+              "shortDescription": {
+                "text": "reference_missing"
+              }
+            },
+            {
+              "id": "reference_unapproved",
+              "name": "reference_unapproved",
+              "shortDescription": {
+                "text": "reference_unapproved"
+              }
+            }
+          ],
+          "version": "0.1.0"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

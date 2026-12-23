@@ -1,0 +1,25 @@
+pattern_identifier: audio_resampling_and_mel_spectrogram
+name: "Audio Resampling And Mel Spectrogram"
+modality: audio
+summary: "Converts audio to one fixed sample rate and then to a mel spectrogram with fixed window and hop sizes. The sample rate and spectrogram settings are written into the pattern."
+aliases: ["mel features", "sample rate conversion", "spectrogram features"]
+problem_tags: ["sample_rate", "audio_features"]
+owner_team: speech_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.11
+  commit_hash: 36e443ca26d6eacafa0edbd283c7e4f3b3998aaf
+implementation_test_command: "cargo test --test audio_resampling_and_mel_spectrogram"
+known_skew_risks:
+  - risk_identifier: sample_rate_mismatch
+    description: "Serving audio arrives at a different sample rate and is not converted."
+    severity: high
+    detection_hint: "Check the sample rate of serving audio before feature extraction."
+  - risk_identifier: window_settings_differ
+    description: "Window or hop sizes differ between training and serving."
+    severity: medium
+    detection_hint: "Compare the spectrogram settings."
+recommended_tool: "named library function"
+review_questions: ["What is the fixed sample rate?", "Are the window and hop sizes recorded?"]
+last_verified_on: 2026-12-01

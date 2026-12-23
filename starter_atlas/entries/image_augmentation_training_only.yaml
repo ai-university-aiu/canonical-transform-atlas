@@ -1,0 +1,21 @@
+pattern_identifier: image_augmentation_training_only
+name: "Training Only Image Augmentation"
+modality: image
+summary: "Random flips and crops that are applied only while training. The pattern makes sure none of them run at serving time and that random seeds are recorded."
+aliases: ["random crop", "random flip", "data augmentation"]
+problem_tags: ["augmentation", "training_only_steps"]
+owner_team: vision_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.17
+  commit_hash: d96a22a9bc3e47de3a5b32661f4ba54dd45f8482
+implementation_test_command: "cargo test --test image_augmentation_training_only"
+known_skew_risks:
+  - risk_identifier: augmentation_runs_in_serving
+    description: "Random augmentation is accidentally left switched on at serving time."
+    severity: high
+    detection_hint: "Send the same picture twice in serving and check that the outputs are identical."
+recommended_tool: "named library function"
+review_questions: ["Is augmentation switched off in evaluation and serving?"]
+last_verified_on: 2026-12-01

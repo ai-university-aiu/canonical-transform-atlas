@@ -1,0 +1,21 @@
+pattern_identifier: text_unicode_normalization
+name: "Unicode Normalization"
+modality: text
+summary: "Converts text to one agreed Unicode form before tokenization so that the same visible text always gives the same characters. The chosen form is named in the pattern."
+aliases: ["accent normalization", "character normalization"]
+problem_tags: ["unicode", "text_cleaning"]
+owner_team: language_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.8
+  commit_hash: 6cd10eb277d9032a85e8c52f8d1a523f66176bca
+implementation_test_command: "cargo test --test text_unicode_normalization"
+known_skew_risks:
+  - risk_identifier: different_forms_mix
+    description: "Composed and decomposed accents produce different tokens for the same word."
+    severity: medium
+    detection_hint: "Test a word with an accent written in both forms."
+recommended_tool: "named library function"
+review_questions: ["Which normalization form is applied and where?"]
+last_verified_on: 2026-12-01

@@ -1,0 +1,50 @@
+{
+  "findings": [
+    {
+      "location": "tests/conformance/manifests/waived.yaml",
+      "message": "The pattern tabular_does_not_exist is not in the atlas.",
+      "pattern_identifier": "tabular_does_not_exist",
+      "pipeline_name": "training_pipeline",
+      "remediation": "Choose an existing pattern or ask the owning team to add one.",
+      "rule_identifier": "reference_missing",
+      "severity": "error",
+      "transform_name": "ghost",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "tests/conformance/manifests/waived.yaml",
+      "message": "The pattern tabular_ad_hoc_log_transform exists but is not approved.",
+      "pattern_identifier": "tabular_ad_hoc_log_transform",
+      "pipeline_name": "training_pipeline",
+      "remediation": "Use an approved pattern instead.",
+      "rule_identifier": "reference_unapproved",
+      "severity": "error",
+      "transform_name": "log",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "tests/conformance/manifests/waived.yaml",
+      "message": "The pattern tabular_numeric_min_max_scaling is deprecated. Move to the replacement pattern tabular_numeric_standardization.",
+      "pattern_identifier": "tabular_numeric_min_max_scaling",
+      "pipeline_name": "training_pipeline",
+      "remediation": "Move to the replacement pattern tabular_numeric_standardization.",
+      "rule_identifier": "reference_deprecated",
+      "severity": "error",
+      "transform_name": "old_scale",
+      "waived": true,
+      "waiver_expires_on": "2027-01-15",
+      "waiver_owner": "data_platform_team"
+    }
+  ],
+  "schema_version": "1.0.0",
+  "summary": {
+    "error_count": 2,
+    "waived_count": 1,
+    "warning_count": 0
+  },
+  "verdict": "fail"
+}

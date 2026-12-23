@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "cloud_adapter_not_built",
+    "error_kind": "storage_error",
+    "location": "gs://bucket/atlas",
+    "message": "The cloud storage adapter for this address form is not built in version 0.1.0.",
+    "remediation": "Copy the files to a local folder, or wait for the cloud adapters."
+  },
+  "schema_version": "1.0.0"
+}

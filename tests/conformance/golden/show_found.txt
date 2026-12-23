@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "aliases": [
+      "fill missing values",
+      "mean imputation",
+      "fill empty values"
+    ],
+    "canonical_implementation_reference": {
+      "commit_hash": "9a75238a37c310880eeea7c146432b98dfe66d0f",
+      "repository_location": "https://github.com/example-org/canonical-transforms.git",
+      "version_tag": "v1.0.1"
+    },
+    "deprecated_on": null,
+    "implementation_test_command": "cargo test --test tabular_missing_value_imputation",
+    "known_skew_risks": [
+      {
+        "description": "Statistics used for filling are computed on the data being served instead of the frozen training statistics.",
+        "detection_hint": "Check that the fill values in serving equal the fill values saved at training time.",
+        "risk_identifier": "serving_statistics_differ",
+        "severity": "high"
+      },
+      {
+        "description": "The share of empty cells in serving differs from training, so the filled values mean something different.",
+        "detection_hint": "Compare the empty-cell rate of each column between training and serving samples.",
+        "risk_identifier": "missingness_changes",
+        "severity": "medium"
+      }
+    ],
+    "last_verified_on": "2026-12-01",
+    "lifecycle_status": "approved",
+    "modality": "tabular",
+    "name": "Missing Value Imputation",
+    "owner_team": "data_platform_team",
+    "pattern_identifier": "tabular_missing_value_imputation",
+    "problem_tags": [
+      "missing_values",
+      "data_cleaning"
+    ],
+    "recommended_tool": "frozen imputer asset",
+    "replacement_pattern_identifier": null,
+    "review_questions": [
+      "Is the fill value taken from the training split only?",
+      "Is a missing-value indicator column kept so the model can see which values were filled?"
+    ],
+    "summary": "Fills empty cells in a column with a value chosen from the training data, such as the median. The fill value is stored with the model and reused at serving time. A separate indicator column records which cells were empty."
+  },
+  "owner_team_record": {
+    "contact_channel": "#data-platform",
+    "description": "Owns tabular and numeric preprocessing.",
+    "team_name": "data_platform_team"
+  },
+  "schema_version": "1.0.0"
+}

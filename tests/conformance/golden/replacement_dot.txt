@@ -1,0 +1,4 @@
+digraph replacements {
+  "tabular_numeric_min_max_scaling" -> "tabular_numeric_standardization" [label="replaced_by"];
+  "text_stopword_removal" -> "text_tokenization_frozen_vocabulary" [label="replaced_by"];
+}

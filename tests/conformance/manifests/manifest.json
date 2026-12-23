@@ -1,0 +1,18 @@
+{
+  "project_name": "json_project",
+  "owner_team": "vision_team",
+  "pipelines": [
+    {
+      "pipeline_name": "image_pipeline",
+      "modality": "image",
+      "transforms": [
+        {
+          "transform_name": "resize",
+          "pattern_identifier": "image_resize_fixed_interpolation",
+          "version_tag": "v1.0.13"
+        }
+      ]
+    }
+  ],
+  "waivers": []
+}

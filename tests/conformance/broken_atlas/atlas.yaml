@@ -1,0 +1,7 @@
+atlas_name: broken_atlas
+atlas_version: 0.0.1
+schema_version: 1.0.0
+teams:
+  - team_name: team_a
+    description: Sample team.
+    contact_channel: "#a"

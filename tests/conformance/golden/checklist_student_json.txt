@@ -1,0 +1,101 @@
+{
+  "item_count": 14,
+  "modalities": [
+    "image"
+  ],
+  "modalities_without_entries": [],
+  "schema_version": "1.0.0",
+  "sections": [
+    {
+      "items": [
+        {
+          "item_identifier": "student_define_skew",
+          "severity": "required",
+          "source": "template:student_general",
+          "text": "Can you explain in your own words what skew between training and serving means?"
+        },
+        {
+          "item_identifier": "student_find_pattern",
+          "severity": "required",
+          "source": "template:student_general",
+          "text": "Did you look for an approved atlas pattern before writing a new transformation?"
+        },
+        {
+          "item_identifier": "student_test_one_example",
+          "severity": "recommended",
+          "source": "template:student_general",
+          "text": "Did you run one example through both training and serving code and compare the results?"
+        },
+        {
+          "item_identifier": "image_augmentation_training_only:question:1",
+          "severity": "required",
+          "source": "entry:image_augmentation_training_only",
+          "text": "Is augmentation switched off in evaluation and serving?"
+        },
+        {
+          "item_identifier": "image_augmentation_training_only:risk:augmentation_runs_in_serving",
+          "severity": "recommended",
+          "source": "entry:image_augmentation_training_only",
+          "text": "Is the risk 'Random augmentation is accidentally left switched on at serving time' ruled out? Hint: Send the same picture twice in serving and check that the outputs are identical."
+        },
+        {
+          "item_identifier": "image_color_space_conversion:question:1",
+          "severity": "required",
+          "source": "entry:image_color_space_conversion",
+          "text": "Which color space is the target?"
+        },
+        {
+          "item_identifier": "image_color_space_conversion:risk:alpha_channel_kept",
+          "severity": "recommended",
+          "source": "entry:image_color_space_conversion",
+          "text": "Is the risk 'Files with a transparency channel are passed with four channels' ruled out? Hint: Send a transparent picture through the pipeline."
+        },
+        {
+          "item_identifier": "image_pixel_value_normalization:question:1",
+          "severity": "required",
+          "source": "entry:image_pixel_value_normalization",
+          "text": "Are the channel averages frozen?"
+        },
+        {
+          "item_identifier": "image_pixel_value_normalization:question:2",
+          "severity": "required",
+          "source": "entry:image_pixel_value_normalization",
+          "text": "Is the channel order checked?"
+        },
+        {
+          "item_identifier": "image_pixel_value_normalization:risk:channel_order_swapped",
+          "severity": "recommended",
+          "source": "entry:image_pixel_value_normalization",
+          "text": "Is the risk 'Training uses red green blue order but serving reads blue green red' ruled out? Hint: Send a pure red picture through the pipeline and check which channel responds."
+        },
+        {
+          "item_identifier": "image_resize_fixed_interpolation:question:1",
+          "severity": "required",
+          "source": "entry:image_resize_fixed_interpolation",
+          "text": "Which library and interpolation method resize the image?"
+        },
+        {
+          "item_identifier": "image_resize_fixed_interpolation:question:2",
+          "severity": "required",
+          "source": "entry:image_resize_fixed_interpolation",
+          "text": "Is the aspect ratio handled the same way in training and serving?"
+        },
+        {
+          "item_identifier": "image_resize_fixed_interpolation:risk:library_differs",
+          "severity": "recommended",
+          "source": "entry:image_resize_fixed_interpolation",
+          "text": "Is the risk 'Training resizes with one image library and serving with another, giving different pixels' ruled out? Hint: Resize one picture in both environments and compare the pixel values."
+        },
+        {
+          "item_identifier": "image_resize_fixed_interpolation:risk:aspect_ratio_changed",
+          "severity": "recommended",
+          "source": "entry:image_resize_fixed_interpolation",
+          "text": "Is the risk 'Pictures are squashed in one place and cropped in the other' ruled out? Hint: Check how the aspect ratio is handled in both places."
+        }
+      ],
+      "modality": "image"
+    }
+  ],
+  "target_audience": "student",
+  "title": "Pre-training review checklist for student"
+}

@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "serve_not_built",
+    "error_kind": "configuration_error",
+    "location": "serve",
+    "message": "The serve command and its read-only REST interface are not built in version 0.1.0.",
+    "remediation": "Use the command line program with --output_format json instead."
+  },
+  "schema_version": "1.0.0"
+}

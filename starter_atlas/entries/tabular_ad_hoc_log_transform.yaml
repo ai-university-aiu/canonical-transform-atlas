@@ -1,0 +1,21 @@
+pattern_identifier: tabular_ad_hoc_log_transform
+name: "Ad Hoc Log Transform"
+modality: tabular
+summary: "A proposed logarithm transform for skewed numbers that has not been reviewed. It does not say how zero or negative values are handled."
+aliases: ["log scaling"]
+problem_tags: ["skewed_distributions", "numeric_columns"]
+owner_team: data_platform_team
+lifecycle_status: unapproved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.6
+  commit_hash: 71879f2a1332a9dd77488f7a9871156a0bcbfd76
+implementation_test_command: "cargo test --test tabular_ad_hoc_log_transform"
+known_skew_risks:
+  - risk_identifier: zero_values_crash
+    description: "Zero or negative inputs break the logarithm."
+    severity: high
+    detection_hint: "Send zero and negative values through the transform."
+recommended_tool: "unreviewed notebook code"
+review_questions: ["Who reviewed the handling of zero values?"]
+last_verified_on: 2026-12-01

@@ -1,0 +1,10 @@
+{
+  "findings": [],
+  "schema_version": "1.0.0",
+  "summary": {
+    "error_count": 0,
+    "waived_count": 0,
+    "warning_count": 0
+  },
+  "verdict": "pass"
+}

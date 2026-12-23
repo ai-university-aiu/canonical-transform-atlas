@@ -1,0 +1,97 @@
+{
+  "query": {
+    "include_deprecated": true,
+    "limit": 20,
+    "modality": "tabular",
+    "problem": null,
+    "text": null
+  },
+  "result_count": 7,
+  "results": [
+    {
+      "known_skew_risk_count": 1,
+      "lifecycle_status": "unapproved",
+      "matched_fields": [],
+      "modality": "tabular",
+      "name": "Ad Hoc Log Transform",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_ad_hoc_log_transform",
+      "recommended_tool": "unreviewed notebook code",
+      "relevance_score": 1000,
+      "summary": "A proposed logarithm transform for skewed numbers that has not been reviewed. It does not say how zero or negative values are handled."
+    },
+    {
+      "known_skew_risk_count": 2,
+      "lifecycle_status": "approved",
+      "matched_fields": [],
+      "modality": "tabular",
+      "name": "Categorical Vocabulary Encoding",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_categorical_vocabulary_encoding",
+      "recommended_tool": "frozen vocabulary asset",
+      "relevance_score": 1000,
+      "summary": "Turns category labels into numbers using a vocabulary that is built once from training data and then frozen. Labels never seen in training map to a reserved unknown slot. The vocabulary file is versioned with the model."
+    },
+    {
+      "known_skew_risk_count": 2,
+      "lifecycle_status": "approved",
+      "matched_fields": [],
+      "modality": "tabular",
+      "name": "Missing Value Imputation",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_missing_value_imputation",
+      "recommended_tool": "frozen imputer asset",
+      "relevance_score": 1000,
+      "summary": "Fills empty cells in a column with a value chosen from the training data, such as the median. The fill value is stored with the model and reused at serving time. A separate indicator column records which cells were empty."
+    },
+    {
+      "known_skew_risk_count": 1,
+      "lifecycle_status": "deprecated",
+      "matched_fields": [],
+      "modality": "tabular",
+      "name": "Numeric Min Max Scaling",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_numeric_min_max_scaling",
+      "recommended_tool": "frozen scaler asset",
+      "relevance_score": 1000,
+      "summary": "Rescales a numeric column to the range zero to one using the training minimum and maximum. It is retired because a single extreme value stretches the range."
+    },
+    {
+      "known_skew_risk_count": 2,
+      "lifecycle_status": "approved",
+      "matched_fields": [],
+      "modality": "tabular",
+      "name": "Numeric Standardization",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_numeric_standardization",
+      "recommended_tool": "frozen scaler asset",
+      "relevance_score": 1000,
+      "summary": "Rescales each numeric column to an average of zero and a spread of one. The average and spread are computed once on the training data and then frozen. The same frozen numbers are applied when the model is used."
+    },
+    {
+      "known_skew_risk_count": 1,
+      "lifecycle_status": "approved",
+      "matched_fields": [],
+      "modality": "tabular",
+      "name": "Outlier Clipping",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_outlier_clipping",
+      "recommended_tool": "frozen clipping bounds asset",
+      "relevance_score": 1000,
+      "summary": "Limits numeric values to a lower and an upper bound taken from percentiles of the training data. The bounds are frozen and reused in serving."
+    },
+    {
+      "known_skew_risk_count": 1,
+      "lifecycle_status": "approved",
+      "matched_fields": [],
+      "modality": "tabular",
+      "name": "Timestamp Feature Extraction",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_timestamp_feature_extraction",
+      "recommended_tool": "named library function",
+      "relevance_score": 1000,
+      "summary": "Splits a timestamp into parts such as hour, day of week, and month after converting to one fixed time zone. The time zone is written into the pattern and never taken from the machine."
+    }
+  ],
+  "schema_version": "1.0.0"
+}

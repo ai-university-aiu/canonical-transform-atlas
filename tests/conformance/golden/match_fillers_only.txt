@@ -1,0 +1,7 @@
+{
+  "alternates": [],
+  "best_match": null,
+  "explanation": "No approved pattern scored at or above the match threshold.",
+  "match_status": "no_match",
+  "schema_version": "1.0.0"
+}

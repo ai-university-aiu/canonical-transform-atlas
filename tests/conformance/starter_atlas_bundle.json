@@ -1,0 +1,942 @@
+{
+  "atlas_manifest": {
+    "atlas_name": "starter_atlas",
+    "atlas_version": "0.1.0",
+    "maximum_waiver_days": 90,
+    "schema_version": "1.0.0",
+    "teams": [
+      {
+        "contact_channel": "#data-platform",
+        "description": "Owns tabular and numeric preprocessing.",
+        "team_name": "data_platform_team"
+      },
+      {
+        "contact_channel": "#language",
+        "description": "Owns text preprocessing.",
+        "team_name": "language_team"
+      },
+      {
+        "contact_channel": "#speech",
+        "description": "Owns audio preprocessing.",
+        "team_name": "speech_team"
+      },
+      {
+        "contact_channel": "#vision",
+        "description": "Owns image and video preprocessing.",
+        "team_name": "vision_team"
+      }
+    ],
+    "verification_maximum_age_days": 90
+  },
+  "bundle_hash": "61ddb1c469b35d4caf078a4d942144f2278337098a016e8490da850b1ce49357",
+  "entries": [
+    {
+      "aliases": [
+        "volume normalization",
+        "gain normalization"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "94d6db1915c394609026f34264207a0f0c0c2f6f",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.12"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test audio_loudness_normalization",
+      "known_skew_risks": [
+        {
+          "description": "Serving skips loudness scaling that training applied.",
+          "detection_hint": "Compare clip peak levels in training and serving.",
+          "risk_identifier": "normalization_skipped",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "audio",
+      "name": "Audio Loudness Normalization",
+      "owner_team": "speech_team",
+      "pattern_identifier": "audio_loudness_normalization",
+      "problem_tags": [
+        "loudness",
+        "audio_features"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Is loudness normalization applied per clip in both places?"
+      ],
+      "summary": "Scales each audio clip to a target loudness before feature extraction. The target is fixed in the pattern and applied per clip in the same way in training and serving."
+    },
+    {
+      "aliases": [
+        "mel features",
+        "sample rate conversion",
+        "spectrogram features"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "36e443ca26d6eacafa0edbd283c7e4f3b3998aaf",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.11"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test audio_resampling_and_mel_spectrogram",
+      "known_skew_risks": [
+        {
+          "description": "Serving audio arrives at a different sample rate and is not converted.",
+          "detection_hint": "Check the sample rate of serving audio before feature extraction.",
+          "risk_identifier": "sample_rate_mismatch",
+          "severity": "high"
+        },
+        {
+          "description": "Window or hop sizes differ between training and serving.",
+          "detection_hint": "Compare the spectrogram settings.",
+          "risk_identifier": "window_settings_differ",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "audio",
+      "name": "Audio Resampling And Mel Spectrogram",
+      "owner_team": "speech_team",
+      "pattern_identifier": "audio_resampling_and_mel_spectrogram",
+      "problem_tags": [
+        "sample_rate",
+        "audio_features"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "What is the fixed sample rate?",
+        "Are the window and hop sizes recorded?"
+      ],
+      "summary": "Converts audio to one fixed sample rate and then to a mel spectrogram with fixed window and hop sizes. The sample rate and spectrogram settings are written into the pattern."
+    },
+    {
+      "aliases": [
+        "trim silence",
+        "remove quiet parts"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "aef18a5e616edb2985943243c11992c439f69840",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.13"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test audio_silence_trimming",
+      "known_skew_risks": [
+        {
+          "description": "Training and serving use different silence thresholds.",
+          "detection_hint": "Compare the threshold values.",
+          "risk_identifier": "threshold_differs",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "audio",
+      "name": "Audio Silence Trimming",
+      "owner_team": "speech_team",
+      "pattern_identifier": "audio_silence_trimming",
+      "problem_tags": [
+        "silence",
+        "audio_cleaning"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Is the threshold fixed and recorded?"
+      ],
+      "summary": "Removes leading and trailing quiet sections of a clip using a fixed loudness threshold. The threshold is fixed in the pattern."
+    },
+    {
+      "aliases": [
+        "random crop",
+        "random flip",
+        "data augmentation"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "d96a22a9bc3e47de3a5b32661f4ba54dd45f8482",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.17"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test image_augmentation_training_only",
+      "known_skew_risks": [
+        {
+          "description": "Random augmentation is accidentally left switched on at serving time.",
+          "detection_hint": "Send the same picture twice in serving and check that the outputs are identical.",
+          "risk_identifier": "augmentation_runs_in_serving",
+          "severity": "high"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "image",
+      "name": "Training Only Image Augmentation",
+      "owner_team": "vision_team",
+      "pattern_identifier": "image_augmentation_training_only",
+      "problem_tags": [
+        "augmentation",
+        "training_only_steps"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Is augmentation switched off in evaluation and serving?"
+      ],
+      "summary": "Random flips and crops that are applied only while training. The pattern makes sure none of them run at serving time and that random seeds are recorded."
+    },
+    {
+      "aliases": [
+        "rgb conversion",
+        "color mode conversion",
+        "grayscale conversion"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "0c994f5f897c33279ad53230f73dbb09da4a4232",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.16"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test image_color_space_conversion",
+      "known_skew_risks": [
+        {
+          "description": "Files with a transparency channel are passed with four channels.",
+          "detection_hint": "Send a transparent picture through the pipeline.",
+          "risk_identifier": "alpha_channel_kept",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "image",
+      "name": "Image Color Space Conversion",
+      "owner_team": "vision_team",
+      "pattern_identifier": "image_color_space_conversion",
+      "problem_tags": [
+        "color_channels",
+        "image_format"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Which color space is the target?"
+      ],
+      "summary": "Converts every image to one named color space before other steps so that grayscale, palette, and transparent files all look the same to the model."
+    },
+    {
+      "aliases": [
+        "pixel scaling",
+        "image normalization",
+        "channel normalization"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "9bfd56401f32800c67ace1c8c5a6e7035675f69e",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.15"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test image_pixel_value_normalization",
+      "known_skew_risks": [
+        {
+          "description": "Training uses red green blue order but serving reads blue green red.",
+          "detection_hint": "Send a pure red picture through the pipeline and check which channel responds.",
+          "risk_identifier": "channel_order_swapped",
+          "severity": "high"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "image",
+      "name": "Image Pixel Value Normalization",
+      "owner_team": "vision_team",
+      "pattern_identifier": "image_pixel_value_normalization",
+      "problem_tags": [
+        "pixel_values",
+        "color_channels"
+      ],
+      "recommended_tool": "frozen channel statistics asset",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Are the channel averages frozen?",
+        "Is the channel order checked?"
+      ],
+      "summary": "Scales pixel values to a fixed range and subtracts a frozen per channel average. The channel order and the frozen averages are written into the pattern."
+    },
+    {
+      "aliases": [
+        "image resizing",
+        "scale pictures",
+        "resize images"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "3bb923e08fa873117b17ad7d01c96bab98496905",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.14"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test image_resize_fixed_interpolation",
+      "known_skew_risks": [
+        {
+          "description": "Training resizes with one image library and serving with another, giving different pixels.",
+          "detection_hint": "Resize one picture in both environments and compare the pixel values.",
+          "risk_identifier": "library_differs",
+          "severity": "high"
+        },
+        {
+          "description": "Pictures are squashed in one place and cropped in the other.",
+          "detection_hint": "Check how the aspect ratio is handled in both places.",
+          "risk_identifier": "aspect_ratio_changed",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "image",
+      "name": "Image Resize With Fixed Interpolation",
+      "owner_team": "vision_team",
+      "pattern_identifier": "image_resize_fixed_interpolation",
+      "problem_tags": [
+        "image_size",
+        "interpolation"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Which library and interpolation method resize the image?",
+        "Is the aspect ratio handled the same way in training and serving?"
+      ],
+      "summary": "Resizes every image to one fixed size with one named interpolation method. Different libraries can resize the same picture to slightly different pixels, so the library and method are pinned."
+    },
+    {
+      "aliases": [
+        "log scaling"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "71879f2a1332a9dd77488f7a9871156a0bcbfd76",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.6"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test tabular_ad_hoc_log_transform",
+      "known_skew_risks": [
+        {
+          "description": "Zero or negative inputs break the logarithm.",
+          "detection_hint": "Send zero and negative values through the transform.",
+          "risk_identifier": "zero_values_crash",
+          "severity": "high"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "unapproved",
+      "modality": "tabular",
+      "name": "Ad Hoc Log Transform",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_ad_hoc_log_transform",
+      "problem_tags": [
+        "skewed_distributions",
+        "numeric_columns"
+      ],
+      "recommended_tool": "unreviewed notebook code",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Who reviewed the handling of zero values?"
+      ],
+      "summary": "A proposed logarithm transform for skewed numbers that has not been reviewed. It does not say how zero or negative values are handled."
+    },
+    {
+      "aliases": [
+        "one hot encoding",
+        "category encoding",
+        "label encoding"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "4104ad6161bd344518b7f6150a1d7e893b473e90",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.2"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test tabular_categorical_vocabulary_encoding",
+      "known_skew_risks": [
+        {
+          "description": "The vocabulary is rebuilt at serving time so category numbers shift.",
+          "detection_hint": "Compare the vocabulary file hash in training and serving.",
+          "risk_identifier": "vocabulary_rebuilt",
+          "severity": "high"
+        },
+        {
+          "description": "A new category appears in serving and breaks or silently remaps.",
+          "detection_hint": "Send a never-seen label through the pipeline and check it lands in the unknown slot.",
+          "risk_identifier": "unseen_category_crash",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "tabular",
+      "name": "Categorical Vocabulary Encoding",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_categorical_vocabulary_encoding",
+      "problem_tags": [
+        "categorical_columns",
+        "unseen_categories"
+      ],
+      "recommended_tool": "frozen vocabulary asset",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Is the vocabulary frozen and stored with the model?",
+        "Where do unseen labels go?"
+      ],
+      "summary": "Turns category labels into numbers using a vocabulary that is built once from training data and then frozen. Labels never seen in training map to a reserved unknown slot. The vocabulary file is versioned with the model."
+    },
+    {
+      "aliases": [
+        "fill missing values",
+        "mean imputation",
+        "fill empty values"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "9a75238a37c310880eeea7c146432b98dfe66d0f",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.1"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test tabular_missing_value_imputation",
+      "known_skew_risks": [
+        {
+          "description": "Statistics used for filling are computed on the data being served instead of the frozen training statistics.",
+          "detection_hint": "Check that the fill values in serving equal the fill values saved at training time.",
+          "risk_identifier": "serving_statistics_differ",
+          "severity": "high"
+        },
+        {
+          "description": "The share of empty cells in serving differs from training, so the filled values mean something different.",
+          "detection_hint": "Compare the empty-cell rate of each column between training and serving samples.",
+          "risk_identifier": "missingness_changes",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "tabular",
+      "name": "Missing Value Imputation",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_missing_value_imputation",
+      "problem_tags": [
+        "missing_values",
+        "data_cleaning"
+      ],
+      "recommended_tool": "frozen imputer asset",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Is the fill value taken from the training split only?",
+        "Is a missing-value indicator column kept so the model can see which values were filled?"
+      ],
+      "summary": "Fills empty cells in a column with a value chosen from the training data, such as the median. The fill value is stored with the model and reused at serving time. A separate indicator column records which cells were empty."
+    },
+    {
+      "aliases": [
+        "range scaling",
+        "zero one scaling"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "83a0d508a345fb0b12daed803ebf4e66b6960bf1",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.5"
+      },
+      "deprecated_on": "2026-09-01",
+      "implementation_test_command": "cargo test --test tabular_numeric_min_max_scaling",
+      "known_skew_risks": [
+        {
+          "description": "One extreme value in training compresses all other values.",
+          "detection_hint": "Look at the spread of scaled values.",
+          "risk_identifier": "range_stretched",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "deprecated",
+      "modality": "tabular",
+      "name": "Numeric Min Max Scaling",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_numeric_min_max_scaling",
+      "problem_tags": [
+        "feature_scaling",
+        "numeric_columns"
+      ],
+      "recommended_tool": "frozen scaler asset",
+      "replacement_pattern_identifier": "tabular_numeric_standardization",
+      "review_questions": [
+        "Does a replacement pattern apply instead?"
+      ],
+      "summary": "Rescales a numeric column to the range zero to one using the training minimum and maximum. It is retired because a single extreme value stretches the range."
+    },
+    {
+      "aliases": [
+        "z score scaling",
+        "standard scaling"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "6870d5f34a49a02e9eb0bbb46536856686461ecf",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.0"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test tabular_numeric_standardization",
+      "known_skew_risks": [
+        {
+          "description": "The average and spread are recomputed on serving data instead of reusing the frozen training values.",
+          "detection_hint": "Compare the scaler constants loaded in serving with the constants saved at training time.",
+          "risk_identifier": "serving_statistics_differ",
+          "severity": "high"
+        },
+        {
+          "description": "Extreme values in training inflate the spread so that most values are squeezed together.",
+          "detection_hint": "Plot the training column before scaling and look for extreme tails.",
+          "risk_identifier": "outliers_distort_spread",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "tabular",
+      "name": "Numeric Standardization",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_numeric_standardization",
+      "problem_tags": [
+        "feature_scaling",
+        "numeric_columns"
+      ],
+      "recommended_tool": "frozen scaler asset",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Are the scaling constants computed only on the training split?",
+        "Is the same frozen scaler file loaded in training and in serving?"
+      ],
+      "summary": "Rescales each numeric column to an average of zero and a spread of one. The average and spread are computed once on the training data and then frozen. The same frozen numbers are applied when the model is used."
+    },
+    {
+      "aliases": [
+        "winsorizing",
+        "clip extreme values",
+        "cap outliers"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "0cbad23cd0a0e5baadcbe446782b80e33ff8b1a9",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.3"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test tabular_outlier_clipping",
+      "known_skew_risks": [
+        {
+          "description": "Percentile bounds are recomputed on serving batches.",
+          "detection_hint": "Check that serving loads the saved bounds rather than computing percentiles.",
+          "risk_identifier": "bounds_recomputed",
+          "severity": "high"
+        }
+      ],
+      "last_verified_on": "2026-06-01",
+      "lifecycle_status": "approved",
+      "modality": "tabular",
+      "name": "Outlier Clipping",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_outlier_clipping",
+      "problem_tags": [
+        "outliers",
+        "numeric_columns"
+      ],
+      "recommended_tool": "frozen clipping bounds asset",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Are the bounds computed on the training split only?"
+      ],
+      "summary": "Limits numeric values to a lower and an upper bound taken from percentiles of the training data. The bounds are frozen and reused in serving."
+    },
+    {
+      "aliases": [
+        "date features",
+        "time features",
+        "calendar features"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "985ac7688793165e7340a80d75228bc7b1f407fd",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.4"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test tabular_timestamp_feature_extraction",
+      "known_skew_risks": [
+        {
+          "description": "The machine time zone changes the extracted hour between environments.",
+          "detection_hint": "Run the extraction in two time zones and compare the output.",
+          "risk_identifier": "local_time_zone_used",
+          "severity": "high"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "tabular",
+      "name": "Timestamp Feature Extraction",
+      "owner_team": "data_platform_team",
+      "pattern_identifier": "tabular_timestamp_feature_extraction",
+      "problem_tags": [
+        "timestamps",
+        "time_zones"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Which time zone is used and is it fixed in code?",
+        "Are holidays handled the same in training and serving?"
+      ],
+      "summary": "Splits a timestamp into parts such as hour, day of week, and month after converting to one fixed time zone. The time zone is written into the pattern and never taken from the machine."
+    },
+    {
+      "aliases": [
+        "remove common words",
+        "stop word filtering"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "c5617be61f7ca4c093aa9944c140bf40190198e6",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.10"
+      },
+      "deprecated_on": "2026-09-01",
+      "implementation_test_command": "cargo test --test text_stopword_removal",
+      "known_skew_risks": [
+        {
+          "description": "The word list differs between training and serving.",
+          "detection_hint": "Compare the word lists.",
+          "risk_identifier": "list_differs",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "deprecated",
+      "modality": "text",
+      "name": "Stopword Removal",
+      "owner_team": "language_team",
+      "pattern_identifier": "text_stopword_removal",
+      "problem_tags": [
+        "tokenization",
+        "text_cleaning"
+      ],
+      "recommended_tool": "unreviewed word list",
+      "replacement_pattern_identifier": "text_tokenization_frozen_vocabulary",
+      "review_questions": [
+        "Is there an approved replacement?"
+      ],
+      "summary": "Removes common words from text before counting. It is retired because modern tokenizers keep these words as useful context."
+    },
+    {
+      "aliases": [
+        "subword tokenization",
+        "tokenizer vocabulary",
+        "word piece tokenizer"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "da3a16ad07a7483ac275e3137f29d79c0384c402",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.7"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test text_tokenization_frozen_vocabulary",
+      "known_skew_risks": [
+        {
+          "description": "Serving uses a different tokenizer version than training so token numbers differ.",
+          "detection_hint": "Compare tokenizer version and vocabulary hash between training and serving.",
+          "risk_identifier": "tokenizer_version_differs",
+          "severity": "high"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "text",
+      "name": "Tokenization With Frozen Vocabulary",
+      "owner_team": "language_team",
+      "pattern_identifier": "text_tokenization_frozen_vocabulary",
+      "problem_tags": [
+        "tokenization",
+        "vocabulary"
+      ],
+      "recommended_tool": "frozen vocabulary asset",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Is the tokenizer version pinned?",
+        "Is the vocabulary hash recorded with the model?"
+      ],
+      "summary": "Splits text into tokens using a tokenizer and vocabulary that are frozen and versioned with the model. Training and serving load the identical vocabulary file."
+    },
+    {
+      "aliases": [
+        "sequence length limit",
+        "pad to length",
+        "cut long text"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "f5d8cb58e131a89efe073f4260da513482689cc6",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.9"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test text_truncation_and_padding",
+      "known_skew_risks": [
+        {
+          "description": "Training cuts the end of long text but serving cuts the start.",
+          "detection_hint": "Feed a text longer than the limit and compare the kept tokens.",
+          "risk_identifier": "truncation_side_differs",
+          "severity": "high"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "text",
+      "name": "Truncation And Padding",
+      "owner_team": "language_team",
+      "pattern_identifier": "text_truncation_and_padding",
+      "problem_tags": [
+        "sequence_length",
+        "padding"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Which side is truncated?",
+        "Is the padding token ignored by the model?"
+      ],
+      "summary": "Cuts long token lists to a fixed length and pads short ones with a reserved token. The length, the side that is cut, and the padding token are fixed in the pattern."
+    },
+    {
+      "aliases": [
+        "accent normalization",
+        "character normalization"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "6cd10eb277d9032a85e8c52f8d1a523f66176bca",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.8"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test text_unicode_normalization",
+      "known_skew_risks": [
+        {
+          "description": "Composed and decomposed accents produce different tokens for the same word.",
+          "detection_hint": "Test a word with an accent written in both forms.",
+          "risk_identifier": "different_forms_mix",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "text",
+      "name": "Unicode Normalization",
+      "owner_team": "language_team",
+      "pattern_identifier": "text_unicode_normalization",
+      "problem_tags": [
+        "unicode",
+        "text_cleaning"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Which normalization form is applied and where?"
+      ],
+      "summary": "Converts text to one agreed Unicode form before tokenization so that the same visible text always gives the same characters. The chosen form is named in the pattern."
+    },
+    {
+      "aliases": [
+        "frame extraction",
+        "sample frames",
+        "frame rate conversion"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "878170c9d2dd3b43a8d572099efc1b71f9c196d5",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.18"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test video_frame_sampling",
+      "known_skew_risks": [
+        {
+          "description": "A different video decoder returns slightly different frames.",
+          "detection_hint": "Decode one video in both environments and compare frames.",
+          "risk_identifier": "decoder_differs",
+          "severity": "medium"
+        },
+        {
+          "description": "Training samples at a fixed rate but serving takes every frame.",
+          "detection_hint": "Count frames returned for a clip of known length.",
+          "risk_identifier": "frame_rate_mismatch",
+          "severity": "high"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "video",
+      "name": "Video Frame Sampling",
+      "owner_team": "vision_team",
+      "pattern_identifier": "video_frame_sampling",
+      "problem_tags": [
+        "frame_rate",
+        "frame_selection"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Which decoder and frame rate are used?",
+        "How are clips shorter than the sample length handled?"
+      ],
+      "summary": "Picks frames from a video at one fixed rate and decodes them with one named decoder. The frame rate, the decoder, and the rule for short clips are written into the pattern."
+    },
+    {
+      "aliases": [
+        "video resize",
+        "video scaling"
+      ],
+      "canonical_implementation_reference": {
+        "commit_hash": "407e2249ee0c98fdfa2739ebc794bf89d143747c",
+        "repository_location": "https://github.com/example-org/canonical-transforms.git",
+        "version_tag": "v1.0.19"
+      },
+      "deprecated_on": null,
+      "implementation_test_command": "cargo test --test video_resolution_normalization",
+      "known_skew_risks": [
+        {
+          "description": "Phone videos carry a rotation flag that one environment applies and the other ignores.",
+          "detection_hint": "Send a rotated video through both environments.",
+          "risk_identifier": "rotation_metadata_ignored",
+          "severity": "medium"
+        }
+      ],
+      "last_verified_on": "2026-12-01",
+      "lifecycle_status": "approved",
+      "modality": "video",
+      "name": "Video Resolution Normalization",
+      "owner_team": "vision_team",
+      "pattern_identifier": "video_resolution_normalization",
+      "problem_tags": [
+        "image_size",
+        "video_frames"
+      ],
+      "recommended_tool": "named library function",
+      "replacement_pattern_identifier": null,
+      "review_questions": [
+        "Is video rotation metadata applied?"
+      ],
+      "summary": "Resizes every sampled video frame to one fixed size using the same resize pattern as images. The size and method are fixed in the pattern."
+    }
+  ],
+  "schema_version": "1.0.0",
+  "templates": [
+    {
+      "items": [
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "engineer_pin_versions",
+          "severity": "required",
+          "text": "Does the pipeline pin the version tag of every canonical transformation?"
+        },
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "engineer_no_deprecated",
+          "severity": "required",
+          "text": "Does the pipeline avoid deprecated and unapproved patterns?"
+        },
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "engineer_golden_example",
+          "severity": "recommended",
+          "text": "Is there a saved example input and output that checks the transformation after each change?"
+        },
+        {
+          "applies_to_modalities": [
+            "tabular"
+          ],
+          "item_identifier": "engineer_tabular_missing",
+          "severity": "recommended",
+          "text": "Is the share of empty values compared between training and serving samples?"
+        }
+      ],
+      "target_audience": "machine_learning_engineer",
+      "template_identifier": "machine_learning_engineer_general",
+      "title": "Machine learning engineer checklist"
+    },
+    {
+      "items": [
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "reviewer_frozen_statistics",
+          "severity": "required",
+          "text": "Are all statistics, vocabularies, and constants computed on training data only and frozen?"
+        },
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "reviewer_same_code",
+          "severity": "required",
+          "text": "Do training and serving call the same canonical transformation code at the same version?"
+        },
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "reviewer_owner_named",
+          "severity": "recommended",
+          "text": "Is the owning team of every transformation named in the atlas?"
+        },
+        {
+          "applies_to_modalities": [
+            "image",
+            "video"
+          ],
+          "item_identifier": "reviewer_image_library",
+          "severity": "required",
+          "text": "Is the image library version pinned?"
+        },
+        {
+          "applies_to_modalities": [
+            "audio"
+          ],
+          "item_identifier": "reviewer_sample_rate",
+          "severity": "required",
+          "text": "Is the audio sample rate checked before feature extraction?"
+        },
+        {
+          "applies_to_modalities": [
+            "text"
+          ],
+          "item_identifier": "reviewer_tokenizer_pinned",
+          "severity": "required",
+          "text": "Is the tokenizer version pinned?"
+        }
+      ],
+      "target_audience": "reviewer",
+      "template_identifier": "reviewer_general",
+      "title": "Reviewer checklist"
+    },
+    {
+      "items": [
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "student_define_skew",
+          "severity": "required",
+          "text": "Can you explain in your own words what skew between training and serving means?"
+        },
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "student_find_pattern",
+          "severity": "required",
+          "text": "Did you look for an approved atlas pattern before writing a new transformation?"
+        },
+        {
+          "applies_to_modalities": [],
+          "item_identifier": "student_test_one_example",
+          "severity": "recommended",
+          "text": "Did you run one example through both training and serving code and compare the results?"
+        }
+      ],
+      "target_audience": "student",
+      "template_identifier": "student_general",
+      "title": "Student checklist"
+    }
+  ]
+}

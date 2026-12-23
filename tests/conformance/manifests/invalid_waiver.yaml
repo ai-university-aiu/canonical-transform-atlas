@@ -1,0 +1,28 @@
+project_name: invalid_waiver_project
+owner_team: data_platform_team
+pipelines:
+  - pipeline_name: training_pipeline
+    modality: tabular
+    transforms:
+      - transform_name: old_scale
+        pattern_identifier: tabular_numeric_min_max_scaling
+        version_tag: v1.0.5
+      - transform_name: log
+        pattern_identifier: tabular_ad_hoc_log_transform
+      - transform_name: ghost
+        pattern_identifier: tabular_does_not_exist
+waivers:
+  - pattern_identifier: tabular_numeric_min_max_scaling
+    rule_identifier: reference_deprecated
+    pipeline_name: training_pipeline
+    owner: ""
+    reason: "Migration is scheduled."
+    created_on: 2026-12-01
+    expires_on: 2027-01-15
+  - pattern_identifier: tabular_numeric_min_max_scaling
+    rule_identifier: reference_missing
+    pipeline_name: training_pipeline
+    owner: "data_platform_team"
+    reason: "Missing patterns may never be waived."
+    created_on: 2026-12-01
+    expires_on: 2027-01-15

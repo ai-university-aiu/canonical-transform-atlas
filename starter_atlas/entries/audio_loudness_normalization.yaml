@@ -1,0 +1,21 @@
+pattern_identifier: audio_loudness_normalization
+name: "Audio Loudness Normalization"
+modality: audio
+summary: "Scales each audio clip to a target loudness before feature extraction. The target is fixed in the pattern and applied per clip in the same way in training and serving."
+aliases: ["volume normalization", "gain normalization"]
+problem_tags: ["loudness", "audio_features"]
+owner_team: speech_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.12
+  commit_hash: 94d6db1915c394609026f34264207a0f0c0c2f6f
+implementation_test_command: "cargo test --test audio_loudness_normalization"
+known_skew_risks:
+  - risk_identifier: normalization_skipped
+    description: "Serving skips loudness scaling that training applied."
+    severity: medium
+    detection_hint: "Compare clip peak levels in training and serving."
+recommended_tool: "named library function"
+review_questions: ["Is loudness normalization applied per clip in both places?"]
+last_verified_on: 2026-12-01

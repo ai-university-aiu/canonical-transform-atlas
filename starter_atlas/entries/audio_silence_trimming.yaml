@@ -1,0 +1,21 @@
+pattern_identifier: audio_silence_trimming
+name: "Audio Silence Trimming"
+modality: audio
+summary: "Removes leading and trailing quiet sections of a clip using a fixed loudness threshold. The threshold is fixed in the pattern."
+aliases: ["trim silence", "remove quiet parts"]
+problem_tags: ["silence", "audio_cleaning"]
+owner_team: speech_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.13
+  commit_hash: aef18a5e616edb2985943243c11992c439f69840
+implementation_test_command: "cargo test --test audio_silence_trimming"
+known_skew_risks:
+  - risk_identifier: threshold_differs
+    description: "Training and serving use different silence thresholds."
+    severity: medium
+    detection_hint: "Compare the threshold values."
+recommended_tool: "named library function"
+review_questions: ["Is the threshold fixed and recorded?"]
+last_verified_on: 2026-12-01

@@ -1,0 +1,1 @@
+We fill empty age values with the column average computed over whatever data is being served.

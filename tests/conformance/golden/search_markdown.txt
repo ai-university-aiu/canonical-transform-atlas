@@ -1,0 +1,31 @@
+- query
+  - include_deprecated: false
+  - limit: 20
+  - modality: video
+  - problem: none
+  - text: none
+- result_count: 2
+- results
+  - -
+    - known_skew_risk_count: 2
+    - lifecycle_status: approved
+    - matched_fields
+    - modality: video
+    - name: Video Frame Sampling
+    - owner_team: vision_team
+    - pattern_identifier: video_frame_sampling
+    - recommended_tool: named library function
+    - relevance_score: 1000
+    - summary: Picks frames from a video at one fixed rate and decodes them with one named decoder. The frame rate, the decoder, and the rule for short clips are written into the pattern.
+  - -
+    - known_skew_risk_count: 1
+    - lifecycle_status: approved
+    - matched_fields
+    - modality: video
+    - name: Video Resolution Normalization
+    - owner_team: vision_team
+    - pattern_identifier: video_resolution_normalization
+    - recommended_tool: named library function
+    - relevance_score: 1000
+    - summary: Resizes every sampled video frame to one fixed size using the same resize pattern as images. The size and method are fixed in the pattern.
+- schema_version: 1.0.0

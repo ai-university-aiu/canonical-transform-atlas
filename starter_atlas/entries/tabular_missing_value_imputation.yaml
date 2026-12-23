@@ -1,0 +1,25 @@
+pattern_identifier: tabular_missing_value_imputation
+name: "Missing Value Imputation"
+modality: tabular
+summary: "Fills empty cells in a column with a value chosen from the training data, such as the median. The fill value is stored with the model and reused at serving time. A separate indicator column records which cells were empty."
+aliases: ["fill missing values", "mean imputation", "fill empty values"]
+problem_tags: ["missing_values", "data_cleaning"]
+owner_team: data_platform_team
+lifecycle_status: approved
+canonical_implementation_reference:
+  repository_location: "https://github.com/example-org/canonical-transforms.git"
+  version_tag: v1.0.1
+  commit_hash: 9a75238a37c310880eeea7c146432b98dfe66d0f
+implementation_test_command: "cargo test --test tabular_missing_value_imputation"
+known_skew_risks:
+  - risk_identifier: serving_statistics_differ
+    description: "Statistics used for filling are computed on the data being served instead of the frozen training statistics."
+    severity: high
+    detection_hint: "Check that the fill values in serving equal the fill values saved at training time."
+  - risk_identifier: missingness_changes
+    description: "The share of empty cells in serving differs from training, so the filled values mean something different."
+    severity: medium
+    detection_hint: "Compare the empty-cell rate of each column between training and serving samples."
+recommended_tool: "frozen imputer asset"
+review_questions: ["Is the fill value taken from the training split only?", "Is a missing-value indicator column kept so the model can see which values were filled?"]
+last_verified_on: 2026-12-01

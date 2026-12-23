@@ -1,0 +1,20 @@
+template_identifier: machine_learning_engineer_general
+target_audience: machine_learning_engineer
+title: "Machine learning engineer checklist"
+items:
+  - item_identifier: engineer_pin_versions
+    text: "Does the pipeline pin the version tag of every canonical transformation?"
+    severity: required
+    applies_to_modalities: []
+  - item_identifier: engineer_no_deprecated
+    text: "Does the pipeline avoid deprecated and unapproved patterns?"
+    severity: required
+    applies_to_modalities: []
+  - item_identifier: engineer_golden_example
+    text: "Is there a saved example input and output that checks the transformation after each change?"
+    severity: recommended
+    applies_to_modalities: []
+  - item_identifier: engineer_tabular_missing
+    text: "Is the share of empty values compared between training and serving samples?"
+    severity: recommended
+    applies_to_modalities: ["tabular"]

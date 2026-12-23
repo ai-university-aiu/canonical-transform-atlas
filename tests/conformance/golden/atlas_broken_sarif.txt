@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "entries/alias_attack.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "entries/alias_attack.yaml: YAML anchors and aliases are not allowed. Fix: Correct the atlas file through a reviewed edit."
+          },
+          "ruleId": "entry_invalid"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "entries/bad_modality.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "modality must be tabular, text, audio, image, or video Fix: Correct the atlas file through a reviewed edit."
+          },
+          "ruleId": "entry_invalid"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "entries/cycle_a.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The replacement chain loops back on itself. Fix: Correct the atlas file through a reviewed edit."
+          },
+          "ruleId": "replacement_cycle"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "entries/cycle_b.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The replacement chain loops back on itself. Fix: Correct the atlas file through a reviewed edit."
+          },
+          "ruleId": "replacement_cycle"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "entries/duplicate_two.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The pattern_identifier is used by more than one entry. Fix: Correct the atlas file through a reviewed edit."
+          },
+          "ruleId": "duplicate_pattern_identifier"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "entries/malformed.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "entries/malformed.yaml: The file is not valid YAML: did not find expected ',' or ']' at line 2 column 1, while parsing a flow sequence at line 1 column 21 Fix: Correct the atlas file through a reviewed edit."
+          },
+          "ruleId": "entry_invalid"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "entries/missing_replacement.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The replacement pattern does_not_exist is not in the atlas. Fix: Correct the atlas file through a reviewed edit."
+          },
+          "ruleId": "replacement_missing"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "entries/unknown_team.yaml"
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The owner team nobody_team is not listed in atlas.yaml. Fix: Correct the atlas file through a reviewed edit."
+          },
+          "ruleId": "unknown_owner_team"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "canonical_transform_atlas",
+          "rules": [
+            {
+              "id": "duplicate_pattern_identifier",
+              "name": "duplicate_pattern_identifier",
+              "shortDescription": {
+                "text": "duplicate_pattern_identifier"
+              }
+            },
+            {
+              "id": "entry_invalid",
+              "name": "entry_invalid",
+              "shortDescription": {
+                "text": "entry_invalid"
+              }
+            },
+            {
+              "id": "replacement_cycle",
+              "name": "replacement_cycle",
+              "shortDescription": {
+                "text": "replacement_cycle"
+              }
+            },
+            {
+              "id": "replacement_missing",
+              "name": "replacement_missing",
+              "shortDescription": {
+                "text": "replacement_missing"
+              }
+            },
+            {
+              "id": "unknown_owner_team",
+              "name": "unknown_owner_team",
+              "shortDescription": {
+                "text": "unknown_owner_team"
+              }
+            }
+          ],
+          "version": "0.1.0"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "unknown_location_scheme",
+    "error_kind": "usage_error",
+    "location": "command_line",
+    "message": "The location scheme ftp is not supported. Use a local path, gs://, s3://, or abfss://.",
+    "remediation": "Check the option names and values against the command description."
+  },
+  "schema_version": "1.0.0"
+}

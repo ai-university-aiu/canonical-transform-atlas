@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "unknown_command",
+    "error_kind": "usage_error",
+    "location": "command_line",
+    "message": "The command frobnicate is not known.",
+    "remediation": "Check the option names and values against the command description."
+  },
+  "schema_version": "1.0.0"
+}

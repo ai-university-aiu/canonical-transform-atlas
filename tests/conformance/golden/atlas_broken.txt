@@ -1,0 +1,115 @@
+{
+  "findings": [
+    {
+      "location": "entries/alias_attack.yaml",
+      "message": "entries/alias_attack.yaml: YAML anchors and aliases are not allowed.",
+      "pattern_identifier": "",
+      "pipeline_name": "",
+      "remediation": "Correct the atlas file through a reviewed edit.",
+      "rule_identifier": "entry_invalid",
+      "severity": "error",
+      "transform_name": "",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "entries/bad_modality.yaml",
+      "message": "modality must be tabular, text, audio, image, or video",
+      "pattern_identifier": "bad_modality_entry",
+      "pipeline_name": "",
+      "remediation": "Correct the atlas file through a reviewed edit.",
+      "rule_identifier": "entry_invalid",
+      "severity": "error",
+      "transform_name": "",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "entries/cycle_a.yaml",
+      "message": "The replacement chain loops back on itself.",
+      "pattern_identifier": "cycle_a_entry",
+      "pipeline_name": "",
+      "remediation": "Correct the atlas file through a reviewed edit.",
+      "rule_identifier": "replacement_cycle",
+      "severity": "error",
+      "transform_name": "",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "entries/cycle_b.yaml",
+      "message": "The replacement chain loops back on itself.",
+      "pattern_identifier": "cycle_b_entry",
+      "pipeline_name": "",
+      "remediation": "Correct the atlas file through a reviewed edit.",
+      "rule_identifier": "replacement_cycle",
+      "severity": "error",
+      "transform_name": "",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "entries/duplicate_two.yaml",
+      "message": "The pattern_identifier is used by more than one entry.",
+      "pattern_identifier": "duplicate_entry",
+      "pipeline_name": "",
+      "remediation": "Correct the atlas file through a reviewed edit.",
+      "rule_identifier": "duplicate_pattern_identifier",
+      "severity": "error",
+      "transform_name": "",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "entries/malformed.yaml",
+      "message": "entries/malformed.yaml: The file is not valid YAML: did not find expected ',' or ']' at line 2 column 1, while parsing a flow sequence at line 1 column 21",
+      "pattern_identifier": "",
+      "pipeline_name": "",
+      "remediation": "Correct the atlas file through a reviewed edit.",
+      "rule_identifier": "entry_invalid",
+      "severity": "error",
+      "transform_name": "",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "entries/missing_replacement.yaml",
+      "message": "The replacement pattern does_not_exist is not in the atlas.",
+      "pattern_identifier": "missing_replacement_entry",
+      "pipeline_name": "",
+      "remediation": "Correct the atlas file through a reviewed edit.",
+      "rule_identifier": "replacement_missing",
+      "severity": "error",
+      "transform_name": "",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    },
+    {
+      "location": "entries/unknown_team.yaml",
+      "message": "The owner team nobody_team is not listed in atlas.yaml.",
+      "pattern_identifier": "unknown_team_entry",
+      "pipeline_name": "",
+      "remediation": "Correct the atlas file through a reviewed edit.",
+      "rule_identifier": "unknown_owner_team",
+      "severity": "error",
+      "transform_name": "",
+      "waived": false,
+      "waiver_expires_on": null,
+      "waiver_owner": null
+    }
+  ],
+  "schema_version": "1.0.0",
+  "summary": {
+    "error_count": 8,
+    "waived_count": 0,
+    "warning_count": 0
+  },
+  "verdict": "fail"
+}
