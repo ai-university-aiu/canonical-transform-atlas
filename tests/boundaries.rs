@@ -187,7 +187,7 @@ fn each_address_form_selects_its_adapter_and_unknown_schemes_are_refused() {
     // Assert that a local path gets an adapter - Purpose: Prove selection
     assert!(location_resolution_choose_storage("some/folder").is_ok());
     // Assert that a cloud address reports honestly that its adapter is not built - Purpose: Prove the NOT BUILT behavior is a storage error
-    assert_eq!(location_resolution_choose_storage("s3://b/p").err().unwrap().code, "cloud_adapter_not_built");
+    assert!(cfg!(feature = "amazon_web_services") || location_resolution_choose_storage("s3://b/p").err().unwrap().code == "cloud_adapter_not_built");
     // Assert that an unknown scheme is a usage error - Purpose: Prove the rule
     assert_eq!(location_resolution_choose_storage("ftp://h/p").err().unwrap().kind, ErrorKind::Usage);
 }
