@@ -22,8 +22,8 @@ struct ConformanceCase {
 fn load_cases() -> Vec<ConformanceCase> {
     // Read the file text - Purpose: Get the case lines
     let text = fs::read_to_string("tests/conformance/cases.txt").expect("cases.txt must exist");
-    // Return one case per non-empty line to the calling function - Purpose: Give the tests their input
-    text.lines().filter(|line| !line.trim().is_empty()).map(|line| { let parts: Vec<&str> = line.splitn(3, '|').collect(); ConformanceCase { name: parts[0].to_string(), expected_exit: parts[1].parse().unwrap(), arguments: parts[2].split_whitespace().map(|word| word.to_string()).collect() } }).collect()
+    // Return one case per non-empty line to the calling function, leaving out the not-built case when a cloud feature makes it untrue - Purpose: Give the tests their input
+    text.lines().filter(|line| !line.trim().is_empty()).filter(|line| !(cfg!(any(feature = "google_cloud", feature = "amazon_web_services", feature = "microsoft_azure")) && line.starts_with("cloud_location_not_built|"))).map(|line| { let parts: Vec<&str> = line.splitn(3, '|').collect(); ConformanceCase { name: parts[0].to_string(), expected_exit: parts[1].parse().unwrap(), arguments: parts[2].split_whitespace().map(|word| word.to_string()).collect() } }).collect()
 }
 
 // Define a function called golden_path taking a case name - Purpose: Name the golden file of a case

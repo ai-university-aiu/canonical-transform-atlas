@@ -1,3 +1,7 @@
+// Compile the Amazon adapter only with its feature - Purpose: Keep the default build free of cloud crates
+#[cfg(feature = "amazon_web_services")]
+// Declare the module of the Amazon adapter - Purpose: Open Amazon Simple Storage Service buckets
+pub mod amazon_web_services_storage;
 // Declare the module of atlas bundles - Purpose: Compile and read single-file atlases
 pub mod bundle_compilation;
 // Declare the module of atlas data types - Purpose: Share one data model
@@ -20,12 +24,24 @@ pub mod command_publishing;
 pub mod date_arithmetic;
 // Declare the module of deprecation tracking - Purpose: Check manifests against the atlas
 pub mod deprecation_tracking;
+// Compile the shared cloud adapter only with a cloud feature - Purpose: Keep the default build free of cloud crates
+#[cfg(feature = "cloud_runtime")]
+// Declare the module of the shared cloud adapter - Purpose: Translate locations for every cloud
+pub mod cloud_storage_adapter;
 // Declare the module of the error model - Purpose: Share one error type and exit code rules
 pub mod error_model;
+// Compile the Google adapter only with its feature - Purpose: Keep the default build free of cloud crates
+#[cfg(feature = "google_cloud")]
+// Declare the module of the Google adapter - Purpose: Open Google Cloud Storage buckets
+pub mod google_cloud_storage;
 // Declare the module of implementation verification - Purpose: Check canonical code references
 pub mod implementation_verification;
 // Declare the module of location resolution - Purpose: Choose storage adapters by address form
 pub mod location_resolution;
+// Compile the Azure adapter only with its feature - Purpose: Keep the default build free of cloud crates
+#[cfg(feature = "microsoft_azure")]
+// Declare the module of the Azure adapter - Purpose: Open Azure Blob Storage containers
+pub mod microsoft_azure_storage;
 // Declare the module of manifest loading - Purpose: Read project manifests
 pub mod manifest_loading;
 // Declare the module of observability - Purpose: Write optional summary log lines

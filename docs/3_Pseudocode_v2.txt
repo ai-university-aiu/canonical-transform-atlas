@@ -1,0 +1,450 @@
+3_Pseudocode_v2.txt
+Repository: canonical-transform-atlas - Version 2 - 2026-12-23
+
+ABOUT THIS DOCUMENT
+
+This Pseudocode is a stand-alone specification written in English Readable Code (ERC), a notation that expresses algorithms as precise English sentences that can be translated mechanically into a programming language.
+
+Because it is stand-alone and has no program code beneath it, it carries no explanatory clauses, and it contains no real program code.
+
+WORDS TO KNOW
+
+• Atlas - the catalog of approved preprocessing patterns, held as text files.
+
+• Modality - the kind of data a pattern handles: tabular, text, audio, image, or video.
+
+• Waiver - a written, time-limited permission to keep using a pattern that would otherwise be flagged.
+
+• Score - a whole number from zero to one thousand saying how well an entry covers a description, where whole numbers are used so that every machine computes the same answer.
+
+• Term - one lowercase word from a description, and manifest means a project's list of pipelines and patterns, and skew means a mismatch between training and serving preparation.
+
+• Finding - one problem reported by a check, with a rule identifier, a severity, and a plain-English message.
+
+• Exit code - the small number a program hands back to say how it ended.
+
+FUNCTIONS FOR TURNING TEXT INTO TERMS
+
+Define a function called text_normalization_split_into_terms that performs the following operations:
+
+Create a list variable called terms with initial value empty list.
+
+Convert the input text to lowercase and replace every character that is not a letter or a digit with a space.
+
+For each word in the text split at spaces, perform the following operations:
+
+If the word is empty or the word appears in the filler word list, then perform the following actions:
+
+Skip to the next iteration of the loop.
+
+End the conditional block.
+
+If the length of the word is greater than three and the word ends with the letter s and does not end with the letters ss, then perform the following actions:
+
+Set the word to the word without its final letter.
+
+End the conditional block.
+
+If the word is not already in terms, then perform the following actions:
+
+Add the word to the end of terms.
+
+End the conditional block.
+
+End the loop.
+
+Return terms to the calling function.
+
+End the function definition.
+
+FUNCTIONS FOR SEARCH AND MATCHING
+
+Define a function called pattern_matching_score_entry that takes an entry and a list of description terms and performs the following operations:
+
+Create a number variable called total weight with initial value zero.
+
+Create a list variable called matched terms with initial value empty list.
+
+For each term in the description terms, perform the following operations:
+
+Create a number variable called best weight with initial value zero.
+
+If the term appears in the terms of the entry name or in the terms of any alias, then set best weight to thirty.
+
+Otherwise, if the term appears in the terms of any problem tag, then set best weight to twenty.
+
+Otherwise, if the term appears in the terms of the summary or in the terms of the recommended tool, then set best weight to ten.
+
+End the conditional block.
+
+If best weight is greater than zero, then perform the following actions:
+
+Set total weight to the sum of total weight and best weight.
+
+Add the term to the end of matched terms.
+
+End the conditional block.
+
+End the loop.
+
+Calculate the score as the quotient of total weight multiplied by one thousand divided by thirty multiplied by the number of description terms, keeping only the whole part.
+
+Return the score and the matched terms to the calling function.
+
+End the function definition.
+
+Define a function called pattern_matching_match_description that takes an atlas, a description, a threshold, an ambiguity margin, and a limit and performs the following operations:
+
+Call the function text_normalization_split_into_terms with parameter description, and store the result as description terms.
+
+Create a list variable called scored entries with initial value empty list.
+
+For each entry in the entries of the atlas, perform the following operations:
+
+If the lifecycle status of the entry is not approved and include deprecated is not true, then skip to the next iteration of the loop.
+
+Call the function pattern_matching_score_entry with parameters entry and description terms.
+
+Add the entry with its score and matched terms to the end of scored entries.
+
+End the loop.
+
+Sort scored entries by score from highest to lowest, breaking ties by pattern identifier in ascending order.
+
+If scored entries is empty or the best score is less than the threshold, then return a match result with status no_match and no best match.
+
+Create a text variable called status with initial value matched.
+
+If a second entry exists and the best score minus the second score is less than the ambiguity margin, then set status to ambiguous.
+
+Return a match result holding the explanation naming each matched term with its field and weight, the status, the best entry with its known skew risks and review questions, up to limit minus one alternates, and the explanation.
+
+End the function definition.
+
+Define a function called pattern_matching_search_entries that takes an atlas and a set of filters and performs the following operations:
+
+For each entry in the entries of the atlas, perform the following operations:
+
+If a modality filter is given and the modality of the entry is not equal to it, then skip to the next iteration of the loop.
+
+If a problem filter is given and the problem tags of the entry do not contain it, then skip to the next iteration of the loop.
+
+If the lifecycle status of the entry is deprecated or unapproved and include deprecated is not true, then skip to the next iteration of the loop.
+
+Score the entry against the text filter using pattern_matching_score_entry when a text filter is given, and otherwise use a score of one thousand.
+
+Add the entry to the end of results.
+
+End the loop.
+
+Sort results by score from highest to lowest, breaking ties by pattern identifier, and keep only the first limit results.
+
+Return results to the calling function.
+
+End the function definition.
+
+FUNCTIONS FOR CHECKLISTS
+
+Define a function called checklist_generation_build_checklist that takes an atlas, a list of modalities, a target audience, and an optional manifest and performs the following operations:
+
+If a manifest is given, then set modalities to the sorted distinct modalities of its pipelines.
+
+If modalities is empty, then return an error of kind usage_error stating that no modality was given.
+
+Create a list variable called sections with initial value empty list.
+
+For each modality in modalities taken in the fixed order tabular, text, audio, image, video, perform the following operations:
+
+Create a list variable called items with initial value empty list.
+
+For each template in the checklist templates of the atlas whose target audience equals the target audience, perform the following operations:
+
+For each template item whose applies to modalities is empty or contains the modality, add the item to the end of items.
+
+End the loop.
+
+For each entry of the atlas whose modality equals the modality and whose lifecycle status is approved, taken in pattern identifier order, perform the following operations:
+
+If a manifest is given and the entry is not referenced by the manifest, then skip to the next iteration of the loop.
+
+Add one required item for each review question of the entry to the end of items, tagged with the pattern identifier.
+
+Add one recommended item for each known skew risk of the entry, worded as a question about its detection hint, to the end of items.
+
+End the loop.
+
+Call the function checklist_generation_remove_duplicate_items with parameter items.
+
+Add a section holding the modality and its items to the end of sections.
+
+End the loop.
+
+Return a checklist document holding the sections and the total item count to the calling function.
+
+End the function definition.
+
+Define a function called checklist_generation_remove_duplicate_items that takes a list of items and performs the following operations:
+
+Create a list variable called kept items with initial value empty list.
+
+For each item in the list of items, perform the following operations:
+
+Set the key to the item text converted to lowercase with repeated spaces collapsed.
+
+If the key is not in seen keys, then add the key to seen keys and add the item to the end of kept items.
+
+End the loop.
+
+Return kept items to the calling function.
+
+End the function definition.
+
+FUNCTIONS FOR REFERENCE CHECKING AND WAIVERS
+
+Define a function called deprecation_tracking_check_manifest that takes an atlas, a manifest, an as of date, and a strict flag and performs the following operations:
+
+Create a list variable called findings with initial value empty list.
+
+For each pipeline in the pipelines of the manifest, perform the following operations:
+
+For each transform reference in the transforms of the pipeline, perform the following operations:
+
+Call the function deprecation_tracking_check_reference with parameters atlas, pipeline, transform reference, and strict.
+
+Add every finding returned to the end of findings.
+
+End the loop.
+
+End the loop.
+
+Call the function waiver_handling_apply_waivers with parameters findings, the waivers of the manifest, and the as of date.
+
+If any error finding is not waived, or the strict flag is true and any warning finding is not waived, then set the verdict to fail.
+
+Otherwise, set the verdict to pass.
+
+Return the report holding the summary, the sorted findings, and the verdict to the calling function.
+
+End the function definition.
+
+Define a function called deprecation_tracking_check_reference that takes an atlas, a pipeline, a transform reference, and a strict flag and performs the following operations:
+
+Look up the entry with the pattern identifier of the transform reference in the atlas.
+
+If no entry is found, then return one error finding with rule reference_missing and the message that the pattern is not in the atlas.
+
+If the lifecycle status of the entry is unapproved, then add an error finding with rule reference_unapproved.
+
+If the lifecycle status of the entry is deprecated, then add an error finding with rule reference_deprecated that names the replacement pattern identifier when one exists.
+
+If the modality of the entry is not equal to the modality of the pipeline, then add an error finding with rule reference_modality_mismatch.
+
+If the transform reference gives a version tag that is not equal to the version tag of the canonical implementation reference, then add a finding with rule reference_version_mismatch, as an error when strict is true and otherwise as a warning.
+
+Return the findings to the calling function.
+
+End the function definition.
+
+Define a function called waiver_handling_apply_waivers that takes findings, waivers, and an as of date and performs the following operations:
+
+For each waiver in waivers, perform the following operations:
+
+Call the function waiver_handling_validate_waiver with parameters waiver and the as of date, and store the result as problem.
+
+If problem is waiver_invalid, then add an error finding with rule waiver_invalid and skip to the next iteration of the loop.
+
+If problem is waiver_expired, then add an error finding with rule waiver_expired and skip to the next iteration of the loop.
+
+For each finding whose pattern identifier, pipeline name, and rule identifier match the waiver and whose rule is one of reference_deprecated, reference_unapproved, or reference_version_mismatch, mark the finding as waived and record the owner and expiry date of the waiver.
+
+End the loop.
+
+Return findings to the calling function.
+
+End the function definition.
+
+Define a function called waiver_handling_validate_waiver that takes a waiver and an as of date and performs the following operations:
+
+If the owner or the reason is empty, or the expiry date is missing, or is not after the created on date, or is more than the maximum waiver length of days after it, then return waiver_invalid.
+
+If the expiry date is before the as of date, then return waiver_expired.
+
+Return ok to the calling function.
+
+End the function definition.
+
+FUNCTIONS FOR VERIFYING CANONICAL CODE
+
+Define a function called implementation_verification_verify_entry that takes an entry, a run tests flag, a time limit, a workspace, and an as of date and performs the following operations:
+
+Ask the repository adapter to resolve the version tag of the entry in the repository location of the entry.
+
+If the adapter reports that the location or tag cannot be resolved, then return a result with status unresolvable and an error finding with rule implementation_unresolvable.
+
+If the resolved commit hash is not equal to the recorded commit hash, then add an error finding with rule implementation_tag_moved and set the status to tag_moved.
+
+If the number of days from last verified on to the as of date is greater than the verification maximum age, then add a warning finding with rule entry_verification_stale.
+
+If the run tests flag is true and the entry has a test command, then call the function implementation_verification_run_test_command with parameters entry, workspace, and time limit and record the outcome as passed, failed, or timed_out.
+
+If the outcome is failed or timed_out, then add an error finding with rule implementation_tests_failed.
+
+Return the result to the calling function.
+
+End the function definition.
+
+Define a function called implementation_verification_run_test_command that takes an entry, a workspace, and a time limit and performs the following operations:
+
+Check out the resolved commit of the entry into a fresh folder inside the workspace.
+
+Start the test command of the entry in that folder with no access to the atlas folder.
+
+Wait until the command ends or the elapsed seconds are greater than the time limit.
+
+If the command is still running, then stop it and return timed_out.
+
+If the exit code of the command is equal to zero, then return passed.
+
+Return failed to the calling function.
+
+End the function definition.
+
+FUNCTIONS FOR CLOUD LOCATIONS
+
+Define a function called location_resolution_parse_cloud that takes a location and performs the following operations:
+
+Split the location at the first occurrence of :// into a scheme and a remainder, and if there is no such separator, then return a storage error with code cloud_location_invalid naming the location.
+
+If the scheme is gs, then set the platform to Google Cloud, otherwise if the scheme is s3, then set the platform to Amazon Web Services, otherwise if the scheme is abfss, then set the platform to Microsoft Azure, otherwise return a storage error with code cloud_location_invalid.
+
+Split the remainder at its first slash into an authority and a path, and use an empty path if there is no slash.
+
+If the path is exactly one slash, then keep it so that it is rejected below, and otherwise remove one trailing slash from the path.
+
+If the path starts with a slash, or holds a backslash, a question mark, a number sign, or a control character, then return a storage error with code cloud_location_invalid.
+
+If the path is not empty, then for each segment of the path split at slashes, if the segment is empty or is one dot or is two dots, then return a storage error with code cloud_location_invalid.
+
+If the authority is empty or holds a control character, a space, a backslash, a question mark, a number sign, or a colon, then return a storage error with code cloud_location_invalid.
+
+If the platform is not Microsoft Azure, then if the authority holds an at sign, return a storage error with code cloud_location_invalid, and otherwise set the container to the authority and the account to nothing.
+
+If the platform is Microsoft Azure, then split the authority at its at sign into a container and a host, and the host must end with .dfs.core.windows.net, and the text before that ending is the account, and if the container or the account is empty, or the account holds a dot, or there is no at sign, then return a storage error with code cloud_location_invalid.
+
+Return the platform, the container, the account, the base text made of the scheme and the authority, and the path to the calling function.
+
+End the function definition.
+
+Define a function called cloud_storage_adapter_read_file that takes a location and performs the following operations:
+
+Parse the location and refuse it if its platform, container, or account differs from the container the adapter serves, before sending any request.
+
+Ask the cloud service for the metadata of the object only.
+
+If the reported size is greater than the file size limit, then return a schema error naming the location, without asking for the content.
+
+Ask the cloud service for the content of the object and return its bytes to the calling function.
+
+If any request fails, then return a storage error naming the location with a fixed message that is chosen only by the kind of failure, which is missing, denied or unauthenticated, or unreachable, and never copy any text from the failure into the message.
+
+End the function definition.
+
+Define a function called cloud_storage_adapter_list_files that takes a location and performs the following operations:
+
+Parse the location, refuse a foreign container, and use the path as the prefix, or no prefix when the path is empty.
+
+Ask the cloud service for every object under the prefix.
+
+Build each full address from the base text, a slash, and the object path.
+
+Sort the addresses and return them to the calling function.
+
+End the function definition.
+
+The write operation sends the bytes to the object path in the same way, and the existence check returns true only when a metadata request for the object succeeds.
+
+FUNCTIONS FOR THE ATLAS ITSELF
+
+Define a function called atlas_loading_load_atlas that takes an atlas location and performs the following operations:
+
+Choose the storage adapter from the start of the atlas location, which is gs:// for Google Cloud Storage, s3:// for Amazon Simple Storage Service, abfss:// for Azure Blob Storage, and anything without a scheme for the local folder, and return a usage error for any other scheme, and for a cloud scheme parse the location as described above and refuse it before any request if it is malformed.
+
+If the location names a bundle file, then read it, verify its bundle hash, and return the atlas inside it.
+
+Read atlas.yaml through the adapter and reject it with a schema error if it is missing or oversized.
+
+For each file in the entries folder and the templates folder, listed in sorted order, perform the following operations:
+
+If the path climbs outside the atlas folder or the file is larger than the file size limit, then return a schema error naming the file.
+
+Parse the file as an entry or a template and add it to the atlas.
+
+End the loop.
+
+Return the atlas to the calling function.
+
+End the function definition.
+
+Define a function called atlas_validation_validate_atlas that takes an atlas and performs the following operations:
+
+Create a list variable called findings with initial value empty list.
+
+For each entry in the atlas, perform the following operations:
+
+If the entry breaks the entry schema, then add an error finding with rule entry_invalid.
+
+If the pattern identifier is used by an earlier entry, then add an error finding with rule duplicate_pattern_identifier.
+
+If the owner team is not a team of the atlas manifest, then add an error finding with rule unknown_owner_team.
+
+If the status is deprecated and a replacement is named that is not in the atlas, then add an error finding with rule replacement_missing.
+
+End the loop.
+
+Return a report with the findings and a verdict to the calling function.
+
+End the function definition.
+
+Define a function called ownership_mapping_build_ownership_map that takes an atlas and optional filters and performs the following operations:
+
+For each team in the atlas manifest, taken in name order, add a record holding the team and the sorted pattern identifiers of the entries it owns that pass the filters.
+
+Return the map, which may be printed as JSON or as a DOT graph with one owns edge from each team to its entries.
+
+End the function definition.
+
+Define a function called bundle_compilation_compile_bundle that takes an atlas and performs the following operations:
+
+Call the function atlas_validation_validate_atlas with parameter atlas.
+
+If the verdict is fail, then return the findings and write nothing.
+
+Write the atlas as sorted JSON and compute its bundle hash with the Secure Hash Algorithm 256-bit (SHA-256) function.
+
+Return the bundle to the calling function.
+
+End the function definition.
+
+FUNCTIONS FOR REPORTS, EXIT CODES, AND THE SERVICE
+
+Define a function called report_rendering_render_sarif that takes a report and performs the following operations:
+
+For each finding, create one result holding its rule identifier, severity level, message, remediation text, and location.
+
+Return the SARIF document with the results sorted by rule identifier and location to the calling function.
+
+End the function definition.
+
+Define a function called command_line_choose_exit_code that takes an outcome and performs the following operations:
+
+If the outcome is a usage, configuration, or schema error, then return two.
+
+If the outcome is a storage, authentication, or repository error, then return three.
+
+If the outcome is an internal error, then return four.
+
+If the outcome holds an error finding that is not waived, or a warning finding while strict is true, then return one.
+
+Return zero to the calling function.
+
+End the function definition.

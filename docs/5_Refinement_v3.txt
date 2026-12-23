@@ -1,0 +1,304 @@
+5_Refinement_v3.txt
+Repository: canonical-transform-atlas - Version 3 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Refinement records what was measured and decided while Canonical Transform Atlas version 0.1.0 was built and tested.
+
+It replaces the second version of the Refinement, which now lives in the archive folder with the first version, and it adds the decisions and findings of the optional cloud storage adapters.
+
+The crate version stays 0.1.0, and the reason is given in the section on the cloud storage adapters below.
+
+Everything below reports a result that was actually run on one Linux machine, and anything not run is said to be not run.
+
+No cloud account was used, no real cloud was contacted, and no real credential was used or looked for while the cloud adapters were built and tested.
+
+WORDS TO KNOW
+
+• Test-driven development (TDD) - writing an automated check first, then just enough code to pass it, then tidying.
+
+• Chicago school - a style of test-driven development that uses real collaborators and checks the resulting answers.
+
+• London school - a style of test-driven development that replaces collaborators with hand-written fakes and checks the calls made to them.
+
+• Conformance suite - a fixed set of example inputs and expected outputs that every implementation must match exactly.
+
+• Golden file - a saved expected output that a test compares byte for byte.
+
+• Fixture - a saved sample input, such as a small atlas or manifest, used by tests.
+
+• Property test - a test that checks a rule over many randomly generated inputs, here using the proptest library.
+
+• Atlas - the catalog of approved preprocessing patterns, held as a folder of text files.
+
+• Manifest - a file in which a project lists its pipelines and the patterns they use.
+
+• Waiver - a written, time-limited permission to keep using a pattern that would otherwise be flagged.
+
+• Skew - a mismatch between how data is prepared in training and in serving.
+
+• JavaScript Object Notation (JSON) - a plain-text format for structured data.
+
+• YAML Ain't Markup Language (YAML) - the human-friendly text format in which atlas files are written.
+
+• Static Analysis Results Interchange Format (SARIF) - an open format for findings that code-review systems can display.
+
+• Secure Hash Algorithm 256-bit (SHA-256) - a function that turns any content into a fixed fingerprint, used here for the bundle hash.
+
+• Software Development Kit (SDK) - the code library a cloud vendor supplies for using its services.
+
+• English Readable Code (ERC) - the rule that every Rust line carries a plain-English comment above it with a Purpose clause.
+
+• Continuous integration - an automatic check that runs every time someone proposes a change to shared code.
+
+WHAT WAS BUILT AND HOW IT WAS TESTED
+
+• The crate canonical_transform_atlas holds one library and one program, with 33 source files of Rust in the default build, and no vendor SDK in the core.
+
+• Four outside libraries are used by the core: serde and serde_json for data, serde_yaml for YAML, and sha2 for SHA-256, all under permissive licenses.
+
+• Four more are used only by tests: jsonschema to check outputs against the published schemas, proptest for property tests, tempfile for temporary folders, and async-trait, which is needed only to write the hand-made fake cloud store.
+
+• Three more are used only when a cloud feature is switched on: object_store (the open source object storage crate, Apache-2.0 license), tokio (a small runtime that runs the asynchronous calls), and futures (to collect listings), and the default build compiles none of them, which was checked by comparing the cargo tree of normal dependencies before and after, 35 lines both times.
+
+• The test suite has 47 tests in nine files in the default build, all passing, and 54 tests with all features switched on, all passing.
+
+◦ Chicago style: 11 tests in core_logic, 5 property tests in properties, 5 conformance and schema tests in conformance_replay, and 5 whole-program tests in system_behaviour.
+
+◦ London style: 12 tests in boundaries that use hand-written fakes for storage, the repository adapter, the process runner, and the log sink, and 5 tests in cloud_recording, which exist only with a cloud feature and use a hand-written fake object store that records every requested path.
+
+◦ Chicago style for the cloud: 4 location parsing tests in cloud_locations, which run in every build, and 2 translation tests in cloud_translation, which use object_store's in-memory store as a simulated bucket and exist only with a cloud feature.
+
+◦ Real Git: 5 tests in git_verification that build real temporary repositories, move tags, run failing and never-ending test commands, and run verify_implementations end to end.
+
+• The conformance suite lives in tests/conformance and holds 52 command cases with 52 golden output files, 11 manifests, one broken atlas with planted defects, a committed atlas bundle, and 20 plain-language descriptions with their expected entries.
+
+• Every case is replayed in process and compared byte for byte, run twice to prove repeatability, and every JSON golden file is validated against its published schema.
+
+• One test reads every Rust file in the crate and fails if a file passes 500 lines, a function passes 50 lines, or a code line lacks its comment above with a Purpose clause.
+
+• The English Readable Code checker script reports 0 violations on all 33 source files and all 9 test files.
+
+• Clippy, Rust's standard code linter, reports no warnings on the whole crate including tests.
+
+DECISIONS AND THE REASONS FOR THEM
+
+• YAML parsing - serde_yaml version 0.9 was chosen because it is small, widely used, and permissively licensed, even though its maintainers mark it as no longer developed.
+
+◦ It is wrapped by the safe_parsing module, so replacing it later changes one file.
+
+◦ Anchors and aliases are refused by a line scan before parsing, because aliases can expand without bound.
+
+◦ The scan looks at the value position of each line, so a plain sentence that happens to contain an asterisk in the middle is not refused, but a value that begins with an ampersand or an asterisk is.
+
+◦ Files over 1 MiB (1,048,576 bytes) and documents nested deeper than 32 levels are refused with a schema error.
+
+• Argument parsing - a small hand-written parser was used instead of the clap library.
+
+◦ The Specification demands flags such as --atlas_location written in snake_case, and a table of allowed options per command catches typos as exit code 2 with one short message.
+
+◦ The parser sits behind the command_line module, so clap can be adopted later without touching other modules.
+
+• Dates - the program has its own small date arithmetic (days counted from 1970-01-01) instead of a date library, so that no clock or time zone can leak into results.
+
+◦ The clock is read in exactly one place, main, to supply the default as_of_date, and the core never reads it.
+
+• Git - the installed Git program is called through the repository adapter, as the Architecture planned, and prompts are switched off so a missing credential fails instead of hanging.
+
+◦ A repository location starting with a hyphen is refused so it cannot be read as a Git option.
+
+◦ Annotated tags are resolved to the commit they point at, which a test proves.
+
+• Test commands - run only with run_tests, only in a fresh folder inside the workspace_location, through sh -c with an emptied environment apart from PATH and with no input or output, and stopped when the time limit passes.
+
+◦ This relies on a Unix shell, so run_tests is untested on Windows.
+
+◦ An existing checkout folder is never reused or deleted, and the command asks for a fresh workspace instead.
+
+• Output - every JSON document is printed with keys sorted, two-space indentation, and a final newline by one small function, so the bytes do not depend on library settings.
+
+• Bundles - the bundle hash is the SHA-256 of the canonical JSON of the bundle without its hash field, and loading recomputes and compares it.
+
+• Read-only - every command that writes (output_location, site_location, bundle_location) refuses a target inside the atlas location, and a test hashes the whole starter atlas before and after running every command to prove nothing changed.
+
+• Cloud addresses - gs://, s3://, and abfss:// are recognized in every build.
+
+◦ In the default build, whose behavior is unchanged, they stop with storage_error, the code cloud_adapter_not_built, and exit code 3, which the conformance case cloud_location_not_built records.
+
+◦ With the feature flags google_cloud, amazon_web_services, or microsoft_azure, the matching address form is served by the adapter described in the next section, and an unknown scheme is still a usage error with exit code 2.
+
+• serve - the command exists and answers with a configuration error and exit code 2 saying the REST interface is not built.
+
+CLOUD STORAGE ADAPTERS - DECISIONS AND FINDINGS
+
+• Words to know for this section - a feature flag is a switch given to cargo at build time that turns an optional part on, and a simulated store is a stand-in that keeps objects in memory and never touches a network.
+
+• Implementation choice - the open source object_store crate was chosen, with its builders' from_env functions, driven by a small runtime that runs on the calling thread, instead of a hand-written client for each cloud.
+
+◦ Reason one - the Architecture already recorded this choice, because one crate behind feature flags keeps the three clouds equal with less code, and a hand-written signing and retry client for three vendors would be more code to get wrong.
+
+◦ Reason two - the crate holds the credential search logic, so the core never sees a credential and no secret is written by this tool.
+
+◦ Reason three - the crate ships an in-memory store, so the translation could be tested with no cloud and no network.
+
+◦ Cost - with all three flags on, the release program grows from about 1.7 megabytes to about 9.8 megabytes, and the normal dependency tree grows from 30 distinct crates to 172.
+
+• Feature flags - google_cloud, amazon_web_services, and microsoft_azure, each of which switches on a shared internal flag called cloud_runtime that brings in object_store, tokio, and futures.
+
+◦ The flag names differ from the names the Architecture gave (google_cloud_storage and so on), and the shorter names given for this work were used, which the Owner may rename.
+
+◦ The Architecture also said the default release build turns the cloud flags on, and this was not done, because the instruction for this work was that the default build gain no dependency and behave exactly as before.
+
+• Module layout - one file per platform (google_cloud_storage, amazon_web_services_storage, microsoft_azure_storage), each only building the store for its cloud from the standard environment, and one shared file (cloud_storage_adapter) that implements the storage trait, so no platform file holds translation logic and the core never names a vendor.
+
+• Credentials - each platform file calls the crate's from_env builder, which reads the platform's standard environment variables and the attached service identity of the machine.
+
+◦ The tool does not read a credential file itself, and the crate's own credential search was not audited for this document, so which credential files each cloud finds is the crate's behavior and was not tested.
+
+◦ Error text from the crate is never copied into a tool error, because it can contain request details, and only three fixed messages are used, for a missing object, for denied or missing credentials, and for any other failure, and a test proves that a secret placed in the failure does not appear in the tool error.
+
+• Location parsing - gs://bucket/path, s3://bucket/path, and abfss://container@account.dfs.core.windows.net/path are accepted.
+
+◦ The short form abfss://container/path is refused, because the Specification does not offer it, and guessing an account from the environment would be a guess.
+
+◦ One trailing slash is dropped, an empty path means the container root, and an empty segment, a dotted segment, a backslash, a query mark, a number sign, or a control character is refused with the storage error code cloud_location_invalid and exit code 3, before any request is made.
+
+• Size limit - read_file asks for the object metadata first and refuses an object over 67,108,864 bytes without downloading it, and this gives the same schema error and exit code 2 as the local adapter gives for an oversized local file, which a test checks by showing that no content request was made.
+
+• Exit codes - a missing object, a denied or unauthenticated request, an unreachable service, a bad location, and a foreign container all give a storage error and exit code 3, and the adapter never falls back to guessing.
+
+• Listing - objects under the prefix are listed recursively, the full addresses are rebuilt from the text the caller used, and the list is sorted, so the order is the same on every run.
+
+• One adapter serves one container - an address in another container is refused before any request, which a test checks.
+
+• The crate version stays 0.1.0 - the tool writes its version into SARIF output and the golden files record it, so raising it to 0.2.0 would change conformance output bytes, and the instruction for this work was to keep 0.1.0 in that case.
+
+• Conformance in the default build - unchanged, and the 52 golden cases pass byte for byte.
+
+◦ With a cloud feature on, the one case cloud_location_not_built is skipped by the replay test, because it expects a gs:// address to be refused and the feature makes that false, and trying it would contact the network.
+
+• What the tests found - the first run of the traversal test showed that gs://bucket// was accepted as the container root, because the doubled slash was removed along with the trailing slash, and the parser was fixed to keep a lone doubled slash and refuse it.
+
+• No other defect in the tool was found while this work was done.
+
+• What was not tested - nothing was run against Google Cloud Storage, Amazon Simple Storage Service, or Azure Blob Storage, so the real builders, the real credential search, real latency and errors, the dfs endpoint form of Azure addresses, and permission failures from a real service are all untested.
+
+TUNED CONSTANTS AND WHAT THE MEASUREMENTS SHOWED
+
+• Match weights are 30 for a word in the name or an alias, 20 for a word in a problem tag, and 10 for a word in the summary or recommended tool, with whole-number arithmetic only, exactly as the Pseudocode says.
+
+• The default match_threshold is 150 out of 1000, settled by running the 20 planned descriptions against the 20-entry starter atlas.
+
+◦ At thresholds 100 and 150 the right entry was in the top three for 19 of 20 descriptions (95 percent), and first for 17 of 20.
+
+◦ At threshold 200 only 16 of 20 were found and 3 descriptions wrongly gave no_match, so 200 is too strict.
+
+◦ The one miss was the description saying that one huge outlier squeezes all the other scaled values together, where the outlier clipping pattern ranked first and the standardization pattern did not make the top three.
+
+• The default ambiguity margin is 40 points, but the measurements do not support it, because no description produced an ambiguous status at 30 or 40, and the unit test forces ambiguity with a deliberate tie.
+
+◦ The margin is a placeholder that the Owner should revisit once real descriptions exist, and a per-modality margin was not tried.
+
+• These numbers are optimistic.
+
+◦ The descriptions were written by the builder with the atlas in view, and the threshold was chosen on the same 20 descriptions, so the 95 percent is not a fair estimate of how real teammates will phrase things.
+
+• Default limits are 20 results for search, 3 entries for match (the best plus two alternates), a 300-second test time limit, a 90-day waiver length, and a 90-day verification age, each overridable by an option or an atlas manifest setting.
+
+• Non-English text - words are split on anything that is not a Unicode letter or digit, lowercased, and stripped of a final s only when the word is longer than three letters and does not end in ss.
+
+◦ Accented letters are kept, so café stays café, and the rule is tested on accented words.
+
+◦ No fixture in a non-Latin script was written, so behavior there is untested beyond not crashing in the property test on arbitrary text.
+
+WHAT THE TESTS FOUND
+
+• A conformance case assumed that a manifest holding both a wrong-modality error and a version warning would exit with 0, and the test showed it exits with 1, so the fixtures were split into one modality manifest and one version manifest.
+
+• A stemming test expected the word grasses to become grass, and the test showed the Pseudocode rule gives grasse, so the test was changed to use a word where the rule works, and the rule was left as specified.
+
+• An early parsing error, such as an unknown command, printed no error document until the output format was read before the parser ran, and this was fixed.
+
+• A verification test used a date before the verification date, so the staleness rule never fired, and the test date was corrected.
+
+• The first version of the validator test table spread over several lines, which broke the English Readable Code rule, so each rule row received its own comment.
+
+• No test found a defect in the matching arithmetic, the waiver rules, the tag-moved check, or the bundle hash on the first run, which may mean those tests are too gentle, and mutation testing was not run to find out.
+
+CHANGES FROM THE FIRST PLAN
+
+• The starter atlas has 20 entries, not about 40, and there are 20 matching descriptions, not about 40, and 11 manifests, not about 30.
+
+• Location tests that load the same atlas from simulated Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage addresses were built in this version, using an in-memory store, and they are simulations only and not tests against a real cloud.
+
+• Search with a text option ranks every entry that passes the filters, including entries with score zero, which follows the Pseudocode.
+
+• Rule identifiers beyond the Specification were added: atlas_manifest_invalid for an unusable atlas.yaml, and replacement_cycle for a replacement chain that loops back on itself, which is reported and never hangs.
+
+• Options beyond the Specification were added: ambiguity_margin for match, allow_invalid_entries for read commands, graph_kind for ownership_map so that the replacement graph can be drawn as DOT, and log_level.
+
+• The checklist document carries an extra field called modalities_without_entries, which is how the strict option is decided.
+
+• A pattern that is deprecated or unapproved is never returned by match, and search hides both unless include_deprecated is given.
+
+• Waiver checks test for invalid before expired, so an expired waiver that is also too long is reported as invalid.
+
+• The Pseudocode was changed in its second version, to add the cloud location parser and the cloud read, list, write, and exists algorithms, and every other algorithm was built as written.
+
+• The include_generated_time option was not built, so no document ever carries a clock time.
+
+TRACKED REFINEMENTS - STATUS
+
+• Settle the best default for match_threshold - settled at 150 on the 20 descriptions, with the optimism caveat above.
+
+• Decide whether the ambiguity margin should differ by modality - not decided, because no ambiguity appeared in the measurements.
+
+• Decide how to treat non-English text in matching - decided and documented above, with accented fixtures only.
+
+• Decide whether to add Portable Document Format study guides - postponed, as the Specification already says.
+
+• Decide whether to import internal wiki exports - postponed.
+
+• Re-read the Definition after the first working version - done, and the Definition is confirmed unchanged, because the built tool does what its essence sentence says for the local path and none of the non-goals was crossed.
+
+• Shorten the Definition if it proves longer than one page - not done, and it is still longer than a page.
+
+• Confirm the reference machine and record the first real measurements - done in the Completion document, on one laptop.
+
+• New - replace serde_yaml with a maintained YAML library when one is chosen.
+
+• Build the cloud storage adapters - BUILT behind feature flags and tested against a simulated store only, so the real-cloud runs are still to do.
+
+• New - build the REST interface and the thin libraries.
+
+• New - run mutation testing to learn whether the tests notice small breakages.
+
+RISK REGISTER - WHAT CHANGED
+
+• weak_matching_quality - lowered from medium impact by the 95 percent top-three result, but the result is optimistic, so the risk is still open.
+
+• stale_entries - addressed by verify_implementations and the staleness warning, both tested against real Git repositories.
+
+• platform_drift - still open and unmeasured, because only one local platform was tested, and the cloud adapters were tested only against a simulated store, so differences between the real clouds are unmeasured.
+
+• yaml_parsing_surprises - partly addressed by the safe parser and fixtures for aliases, deep nesting, oversized files, malformed YAML, both line endings, and a missing final newline.
+
+• test_command_abuse - mitigated by opt-in, a time limit, a fresh workspace, and an emptied environment, but a hostile atlas can still run any shell command when run_tests is given, so the atlas must be trusted first.
+
+• floating_point_differences - closed for the core, because all scoring uses whole numbers.
+
+• library_divergence - not applicable yet, because no library was built.
+
+PHASE GATE CHECKLIST
+
+• Refinement gate - tests pass in both styles and every Must have requirement that does not depend on a library is implemented - met for the local path and for the cloud adapters tested against a simulated store, and not met for the library requirements and for real-cloud testing, which are listed in the Completion document.
+
+• Quality rules - files at most 500 lines, functions at most 50 lines, every Rust line commented with a Purpose clause, whole-word names - met and checked by a test and a checker script.
+
+• Definition re-read - done.
+
+REFINEMENT CHANGE LOG
+
+• 2026-12-23: This is the second version of the Refinement, written after version 0.1.0 was built and tested, and it supersedes the planning version.
+
+• 2026-12-23: This is the third version of the Refinement, written after the optional cloud storage adapters were built, and it supersedes the second version.
