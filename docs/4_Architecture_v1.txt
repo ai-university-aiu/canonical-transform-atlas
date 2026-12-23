@@ -1,0 +1,252 @@
+4_Architecture_v1.txt
+Repository: canonical-transform-atlas - Version 1 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Architecture describes the structure of Canonical Transform Atlas: its Rust package layout, its modules, how data flows through them, how each platform is reached, and how other languages use the tool.
+
+It follows the Specification and hides each hard or changeable decision inside exactly one module, a practice called information hiding.
+
+WORDS TO KNOW
+
+• Crate - Rust's word for a package of code.
+
+• Module - one named file or folder of code inside a crate that hides one decision behind a small, stable set of functions.
+
+• Trait - a Rust description of what a piece of code can do, which lets a real part and a test stand-in be swapped.
+
+• Adapter - a thin piece of code that translates between the tool's stable interface and one platform's services.
+
+• Information hiding - the practice of making each module keep one changeable decision private.
+
+• Feature flag - a build-time switch that includes or leaves out an optional part of a program.
+
+• Continuous integration - an automatic check that runs every time someone proposes a change to shared code.
+
+• Atlas - the catalog of approved preprocessing patterns, held as text files.
+
+• JavaScript Object Notation (JSON) - a plain-text format for structured data.
+
+• Static Analysis Results Interchange Format (SARIF) - an open format for findings that code-review systems can display.
+
+• Representational State Transfer (REST) interface - a standard way for programs to call a service over the web.
+
+• Software Development Kit (SDK) - the code library a cloud vendor supplies for using its services.
+
+• Platform types - open source software on the user's own machines, Google Cloud Platform, Amazon Web Services, and Microsoft Azure.
+
+CRATE LAYOUT
+
+• The tool is one Rust crate named canonical_transform_atlas that holds one library and one command-line program.
+
+• The library lives in src/lib.rs and holds every decision, so that tests and other Rust programs can use it directly.
+
+• The command-line program lives in src/main.rs, contains only argument reading and exit code selection, and calls the library.
+
+• Every module is a file or folder under src, named in lowercase snake_case from whole words.
+
+• The crate carries the Apache-2.0 license, and a folder named schemas holds the published JSON schemas.
+
+• A folder named tests holds the conformance suite and its fixtures, and a folder named starter_atlas holds the sample atlas used in demonstrations.
+
+• Optional parts are feature flags named rest_interface, google_cloud_storage, amazon_simple_storage_service, and azure_blob_storage, and the default release build turns all four on.
+
+MODULES AND THE DECISION EACH ONE HIDES
+
+• atlas_model - holds the data types of the Specification and hides how fields are stored in memory.
+
+• atlas_loading - reads an atlas folder or bundle and hides the file layout and file size limits.
+
+• atlas_validation - checks an atlas and hides the list of atlas rules.
+
+• text_normalization - turns text into terms and hides the filler word list and the suffix rule.
+
+• pattern_matching - searches and matches and hides the weights, the threshold, and the scoring arithmetic.
+
+• checklist_generation - builds checklists and hides the section order and the duplicate rule.
+
+• deprecation_tracking - checks manifests against the atlas and hides the rule severities.
+
+• waiver_handling - validates and applies waivers and hides the waiver length rule.
+
+• implementation_verification - resolves references and runs tests and hides how test commands are launched.
+
+• ownership_mapping - builds the team-to-entry map and hides the graph shape.
+
+• bundle_compilation - writes the atlas bundle and hides the hash and optional signature.
+
+• site_generation - writes the static website and hides page templates.
+
+• report_rendering - turns result documents into JSON, text, Markdown, HTML, DOT, and SARIF and hides every output format.
+
+• schema_publication - holds the JSON schemas and hides schema versioning.
+
+• location_resolution - turns an address into the right adapter and hides the address forms.
+
+• storage_adapter - the trait and the four implementations for reading and writing files, hiding every cloud storage service.
+
+• platform_adapter - the trait and implementations for secrets and for continuous integration examples, hiding every cloud secret service.
+
+• repository_adapter - resolves Git tags and checks out commits, hiding the Git program.
+
+• error_model - holds the error kinds and hides the mapping to exit codes and web status codes.
+
+• observability - holds logging and hides the log destination.
+
+• command_line - parses arguments and dispatches commands and hides the argument parsing library.
+
+• rest_interface - serves the read-only web interface and hides the web server library.
+
+• Every public function in a module begins with the full name of that module, so a reader can tell where it lives.
+
+DATA FLOW
+
+• A command arrives from the command-line program or from the REST interface and is turned into a request value by command_line or rest_interface.
+
+• location_resolution looks at the address of the atlas and chooses the storage adapter.
+
+• atlas_loading reads bytes through the storage adapter, parses them, and returns an atlas value from atlas_model.
+
+• The command logic, which lives in pattern_matching, checklist_generation, deprecation_tracking, implementation_verification, or ownership_mapping, takes the atlas value and the request and returns a result document value.
+
+• report_rendering turns the result document into the chosen format.
+
+• The rendered bytes are written through the storage adapter to the output location, or to standard output.
+
+• error_model turns any failure along the way into one error value, which command_line turns into an exit code and an error document.
+
+• The core modules never read the clock, the network, or the environment themselves, because the as_of_date and every other outside value is passed in.
+
+STORAGE ADAPTER DESIGN
+
+• The storage adapter trait offers read_file, list_files, write_file, and file_exists, all taking a location and returning bytes or an error value.
+
+• The local implementation uses ordinary folders and is always built in.
+
+• The Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage implementations are feature-gated and share one open-source object storage crate that is confined to those modules, so the core has no vendor SDK dependency.
+
+• Credentials come from each platform's standard chain, such as environment settings or the machine's attached identity, and are never written to the atlas, the logs, or the reports.
+
+• Locations are written as a local path, gs://, s3://, or abfss://, and unknown schemes are a usage error.
+
+• Adding or fixing one platform changes only its implementation module and never the core.
+
+PLATFORM ADAPTER DESIGN
+
+• The platform adapter trait offers read_secret, which takes a secret reference and returns text.
+
+• A secret reference is the name of an environment variable, a file path, or the resource name of a secret in Google Secret Manager, AWS Secrets Manager, or Azure Key Vault.
+
+• Only the serve command needs a secret, and only when a service token is wanted.
+
+• The platform adapter also holds example continuous integration files for GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines, shipped as text in the repository.
+
+• The compatibility matrix lists each platform against each feature and is updated only after the tests pass on that platform.
+
+REPOSITORY ADAPTER DESIGN
+
+• The repository adapter trait offers resolve_tag, which returns a commit hash, and check_out_commit, which returns a folder.
+
+• The first implementation calls the Git program already installed on the machine, so that the user's existing credentials for private repositories work.
+
+• A fake implementation returns fixed answers and is used by the London style tests.
+
+• Test commands run in a child process with a time limit, a clean environment apart from named settings, and a working folder inside the workspace location.
+
+THE REST INTERFACE
+
+• The REST interface is built only when the rest_interface feature is on, and it is started by the serve command.
+
+• It loads the atlas once, holds it in memory as a read-only value, and answers the read paths listed in the Specification.
+
+• It binds to the local machine address by default, and listening on any other address requires an explicit option and a token.
+
+• A token is compared in constant time, and a missing or wrong token gets an authentication error.
+
+• Every response is the same result document as the matching command prints, so libraries can share parsing code.
+
+• It never runs test commands and never writes to any location.
+
+ERROR MODEL
+
+• One error type holds an error_kind, an error_code, a message, a remediation sentence, a location, and details.
+
+• The error kinds are usage_error, configuration_error, schema_error, storage_error, authentication_error, repository_error, not_found_error, and internal_error.
+
+• Exit codes follow the Specification: usage, configuration, and schema errors give 2, storage, authentication, and repository errors give 3, internal errors give 4, and findings give 1.
+
+• Web status codes are 400 for usage errors, 401 for authentication errors, 404 for not found errors, 422 for schema errors, 500 for internal errors, and 502 for storage and repository errors.
+
+• The error_envelope JSON document has the fields schema_version and error, and the error has the fields error_kind, error_code, message, remediation, location, and details.
+
+• Errors never contain secrets, and a failure in one entry never hides the others, because validation collects every finding before stopping.
+
+SECURITY
+
+• All atlas files, manifests, and description text are untrusted, so parsing has size, depth, and count limits and refuses paths that leave the atlas folder.
+
+• YAML Ain't Markup Language (YAML), the human-friendly text format of atlas files, is read with a safe parser that never builds arbitrary objects, and aliases are limited to prevent expansion attacks.
+
+• HTML and Markdown output escape every piece of atlas text.
+
+• The tool runs no command from the atlas except when run_tests is given, and then only the implementation_test_command of an entry, so the atlas must be trusted before that option is used.
+
+• Secrets are read only through the platform adapter, held in memory only as long as needed, and removed from every log line.
+
+• The program makes no network call unless a location, repository, or secret reference requires one, and it sends no usage data anywhere.
+
+• Dependencies are pinned in a lock file and checked for known vulnerabilities in continuous integration.
+
+• Atlas bundles may carry an Ed25519 signature in a later release, and loading may then require a trusted public key.
+
+OBSERVABILITY
+
+• Logs are one JSON object per line written to standard error with the fields level, run_identifier, command, module, and message.
+
+• The log_level setting is given as an option or an environment setting and defaults to warning.
+
+• Every run ends with one summary log line that counts entries read, findings by severity, and run seconds.
+
+• Logs and reports never contain the clock time unless include_generated_time is set, which keeps results reproducible.
+
+• The REST interface logs each request with its path, status, and duration, and never its body.
+
+HOW THIN LIBRARIES WRAP THE COMMAND-LINE PROGRAM
+
+• Each official library starts the canonical_transform_atlas program as a child process with output_format set to json and reads the JSON from standard output.
+
+• A library turns exit code 0 and 1 into a result, and exit codes 2, 3, and 4 into an exception or error value carrying the error_envelope fields.
+
+• A library contains no matching, checking, or checklist logic of its own, and it never reimplements parsing of the atlas.
+
+• Python comes first, then Java, JavaScript or TypeScript, Go, and C Sharp on the .NET platform, each as a thin package in its own repository folder later.
+
+• A later alternative is a C-compatible interface to the Rust library, which libraries may use instead of starting a process, but only if they still hold no decision logic.
+
+• Every library runs the shared conformance suite and may claim support only when its answers equal the core's answers.
+
+• Libraries obey the Portability Commandment by passing locations through unchanged and never assuming one cloud.
+
+BUILD AND RELEASE
+
+• The release build produces one self-contained program file for Linux, macOS, and Windows, and an optional container image.
+
+• Every public function and every line of Rust follows the English Readable Code Commandment, with the function, block, and line comments and Purpose clauses it requires.
+
+• Source files stay below five hundred lines and functions below fifty lines, in line with the quality rules of the Definition, Specification, Pseudocode, Architecture, Refinement, Completion, and Demonstration (DSPARCD) method.
+
+• The build runs the formatter, the linter, the unit tests, the conformance suite, and the vulnerability check before any release.
+
+REFLECTION ON CHOICES
+
+• One crate with a library and a program was chosen over several crates, because six independent tools should each stay small and simple to publish.
+
+• Calling the installed Git program was chosen over a built-in Git library, because it reuses the user's credentials, and the repository adapter lets this change later without touching the core.
+
+• A single object storage crate behind feature flags was chosen over a hand-written client per cloud, to keep the four platforms equal with less code.
+
+• The atlas is held fully in memory, because even large atlases are small text and this keeps every command simple and fast.
+
+ARCHITECTURE CHANGE LOG
+
+• 2026-12-23: This is the first version of the Architecture.

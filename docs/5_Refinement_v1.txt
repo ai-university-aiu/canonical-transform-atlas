@@ -1,0 +1,208 @@
+5_Refinement_v1.txt
+Repository: canonical-transform-atlas - Version 1 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Refinement is the plan for proving that Canonical Transform Atlas does what the Specification says, and for improving the design through repeated cycles of testing and revision.
+
+No code exists yet, so everything below is a plan, and nothing here reports a result.
+
+WORDS TO KNOW
+
+• Test-driven development (TDD) - the practice of writing an automated test that fails first, then writing just enough code to make it pass, then cleaning up.
+
+• Chicago school - a style of test-driven development that tests units together with their real collaborators and checks the resulting answer.
+
+• London school - a style of test-driven development that tests each unit alone using mocks, which are stand-in fakes, and checks the conversation between units.
+
+• Conformance suite - a fixed set of example inputs and expected outputs that every implementation and every library must match exactly.
+
+• Fixture - a saved sample input, such as a small atlas, used by tests.
+
+• Golden file - a saved expected output that a test compares against byte for byte.
+
+• JavaScript Object Notation (JSON), Static Analysis Results Interchange Format (SARIF), DOT, and HyperText Markup Language (HTML) - open formats for data, code-review findings, graphs, and web pages.
+
+• YAML Ain't Markup Language (YAML) - the human-friendly text format in which atlas files are written.
+
+• Atlas - the catalog of approved preprocessing patterns, held as text files.
+
+• Manifest - a file in which a project lists its pipelines and the patterns they use.
+
+• Waiver - a written, time-limited permission to keep using a pattern that would otherwise be flagged.
+
+• Mutation testing - deliberately breaking the code in small ways to check that the tests notice.
+
+• Property test - a test that checks a rule over many randomly generated inputs.
+
+HOW BOTH TEST-DRIVEN SCHOOLS ARE USED
+
+• The practical rule is that Chicago style tests the core logic, where results can be checked by their answers, and London style tests the boundaries, where code meets something slow, costly, random, or outside our control.
+
+• Every unit begins with a failing test, then the smallest code that passes, then a cleanup, and the English Readable Code comments are written in the same step.
+
+CHICAGO STYLE TESTS (CORE LOGIC, REAL COLLABORATORS)
+
+• text_normalization: lowercasing, punctuation removal, filler word removal, and the plural rule produce the expected terms for a table of sample sentences.
+
+• pattern_matching: the score for each fixture entry and description equals the hand-calculated whole number, and ties break by pattern identifier.
+
+• pattern_matching: a description with no overlap gives no_match, and two close scores give ambiguous.
+
+• pattern_matching: search filters give exactly the entries that satisfy modality and problem, and deprecated entries appear only when requested.
+
+• checklist_generation: checklists for each audience and modality set equal the golden files, and duplicate items appear once.
+
+• checklist_generation: a manifest limits the entry questions to the referenced entries.
+
+• deprecation_tracking: each rule identifier is produced for a purpose-built manifest and only for it.
+
+• waiver_handling: a valid waiver changes a finding to waived, an expired waiver restores the error, and an invalid waiver is reported.
+
+• atlas_validation: each planted defect in a broken atlas yields exactly its rule identifier.
+
+• ownership_mapping and bundle_compilation: outputs equal golden files, and the bundle hash is the same on repeat runs.
+
+• report_rendering: every result document renders to JSON, text, Markdown, HTML, DOT, and SARIF identical to golden files, and HTML output contains no unescaped atlas text.
+
+• schema_publication: every golden JSON file validates against its published schema, and a deliberately broken file fails.
+
+• Property tests: the same inputs always give the same output, the order of files in the atlas never changes any answer, and match scores always lie between zero and one thousand.
+
+LONDON STYLE TESTS (BOUNDARIES, FAKE COLLABORATORS)
+
+• atlas_loading with a fake storage adapter: it lists, then reads each file once in sorted order, and never writes.
+
+• atlas_loading with a fake storage adapter that returns an oversized file or a climbing path: it stops with a schema error and reads no more.
+
+• implementation_verification with a fake repository adapter: resolve_tag is called once per entry, a moved tag gives implementation_tag_moved, and an unreachable repository gives implementation_unresolvable.
+
+• implementation_verification with a fake process runner: a passing, failing, and timed out test command give passed, failed, and timed_out, and the time limit is passed to the runner.
+
+• platform_adapter with a fake secret service: read_secret is called once and the secret never appears in any log line.
+
+• rest_interface with a fake core: each path calls the matching function once, a missing token gives an authentication error, and a write path does not exist.
+
+• command_line with a fake library: each command passes its options through unchanged and the exit code follows the error kind.
+
+• observability with a fake clock and a fake sink: a run emits one summary line, and no clock time appears unless asked for.
+
+• location_resolution with fake adapters: each address form selects the adapter that matches it, and an unknown scheme is a usage error.
+
+THE CONFORMANCE SUITE
+
+• The suite lives in the tests folder and is shared unchanged by the Rust core and by every official library.
+
+• It contains a starter atlas fixture of about forty entries across the five modalities, a second broken atlas fixture with one planted defect per rule, and a bundle fixture.
+
+• It contains about forty plain-language descriptions, each with the entry that should appear among the top three results, used to measure the success criterion on matching.
+
+• It contains about thirty manifests, each planting one or more of the findings reference_missing, reference_unapproved, reference_deprecated, reference_version_mismatch, reference_modality_mismatch, waiver_expired, and waiver_invalid, plus clean manifests that must pass.
+
+• It contains a fixed as_of_date so that every date comparison is repeatable.
+
+• It contains golden files for every command in every output format, compared byte for byte.
+
+• It contains location tests that load the same atlas from a local folder, an emulated Google Cloud Storage location, an emulated Amazon Simple Storage Service location, and an emulated Azure Blob Storage location.
+
+• A library passes only if its answers for every case equal the core's golden files.
+
+• The suite is run on each of the four platform types, and a platform is listed as supported only after the whole suite passes there.
+
+EDGE CASES TO COVER
+
+• An atlas with zero entries, an entry with an empty summary, and an entry with every optional field missing.
+
+• Two entries with the same pattern identifier, an alias that equals another entry's name, and a deprecated entry whose replacement is also deprecated.
+
+• A replacement chain that loops back on itself, which must be reported and must not hang the program.
+
+• A description with only filler words, an empty description, a description in capital letters, and a very long description.
+
+• Non-English text and accented letters in descriptions and entries, which must not crash and must be handled by a stated rule.
+
+• A manifest with no pipelines, a pipeline with no transforms, a transform with no version_tag, and a modality that is not one of the five.
+
+• A waiver that expires on the as_of_date, a waiver with created_on after expires_on, and a waiver longer than the maximum waiver length.
+
+• A tag that moved, a tag that no longer exists, a private repository with no credentials, and a test command that never ends.
+
+• A file that is too large, YAML nested too deeply, YAML aliases that expand without bound, and a path that climbs out of the atlas folder.
+
+• Line endings of both kinds on Windows and Linux, and files with and without a final newline, all giving the same answers.
+
+• An atlas folder reached through every address form, including a bundle file reached by a cloud address.
+
+PERFORMANCE TARGETS (PLANNED, NOT MEASURED)
+
+• Loading an atlas of one thousand entries from a local folder takes under half a second on the reference machine.
+
+• search and match answer in under fifty milliseconds once the atlas is loaded.
+
+• checklist for five modalities takes under two hundred milliseconds.
+
+• validate_references on a manifest of five hundred transforms takes under three hundred milliseconds.
+
+• The program file is under thirty megabytes and the program uses under two hundred megabytes of memory on a one-thousand-entry atlas.
+
+• Cloud loads are bounded by network time, and the tool reads the minimum number of files by listing once and reading each file once.
+
+• The reference machine will be named in the Completion document once measurements exist.
+
+RISK REGISTER
+
+• weak_matching_quality - likelihood medium, impact high - the word-based scoring may miss good matches, mitigated by the forty-description conformance measure, alias fields, and a documented path to richer scoring only if it stays explainable.
+
+• stale_entries - likelihood high, impact high - entries drift from their code, mitigated by verify_implementations, the staleness warning, and a continuous integration job.
+
+• platform_drift - likelihood medium, impact high - a cloud adapter behaves differently, mitigated by the one shared suite run on all four platform types.
+
+• yaml_parsing_surprises - likelihood medium, impact medium - YAML has subtle rules, mitigated by a strict schema, a safe parser, and fixtures for each surprise.
+
+• test_command_abuse - likelihood low, impact high - a hostile atlas runs commands, mitigated by the opt-in run_tests option, a time limit, a clean environment, and a warning in the documents.
+
+• library_divergence - likelihood medium, impact medium - a thin library grows logic, mitigated by the rule that libraries hold none and by the shared suite.
+
+• floating_point_differences - likelihood low, impact high - scores differ between machines, mitigated by whole-number arithmetic only.
+
+• adoption_failure - likelihood medium, impact high - teams ignore the atlas, mitigated by the starter atlas, the continuous integration examples, and the study guide use.
+
+• scope_creep - likelihood medium, impact medium - the tool drifts toward runtime monitoring, mitigated by the non-goals in the Definition and its change log.
+
+TRACKED REFINEMENTS
+
+• Settle the best default for match_threshold using the forty planned descriptions.
+
+• Decide whether the ambiguity margin should differ by modality.
+
+• Decide how to treat non-English text in matching, with a documented rule and fixtures.
+
+• Decide whether to add Portable Document Format study guides after the first release.
+
+• Decide whether to import internal wiki exports directly after the first release.
+
+• Re-read the Definition after the first working version and either confirm it or change it through its change log.
+
+• Shorten the Definition if it proves longer than the one page the gate asks for, since it currently runs longer than a page.
+
+• Confirm the reference machine and record the first real measurements.
+
+PHASE GATE CHECKLIST
+
+• Definition gate - the concept is stated in a sentence, the audience and problem are named, the non-goals and principles are listed, the success criteria are checkable, and a conceptual owner is named - met in the Definition, except that its length exceeds one page, recorded above.
+
+• Specification gate - every requirement has a priority, a test, and a trace to the concept or a principle, the first release scope is drawn, and open questions have owners - met in the Specification, with test names fixed in the conformance suite plan above.
+
+• Pseudocode gate - every Must have requirement has plain-language logic, tests are planned for each piece, and no real program code appears - met in the Pseudocode and in this document.
+
+• Architecture gate - components and interfaces are defined, each hard decision is hidden in one module, technology choices are justified, and the design suits the team - met in the Architecture.
+
+• Refinement gate - tests pass in both styles, every Must have requirement is implemented, the quality rules including the English Readable Code Annotation Verification conditions are met, and the Definition has been re-read - not met, because no code exists.
+
+• Completion gate - tests pass at the unit, integration, and system levels, documentation exists, the system is deployed with monitoring, security review is done, and stakeholders have signed off - not met, because no code exists.
+
+• Demonstration gate - the demonstration runs honestly, a skeptic can reproduce it, results are compared with the Definition's success criteria, and limits are written down - not met, because nothing has been built or shown.
+
+REFINEMENT CHANGE LOG
+
+• 2026-12-23: This is the first version of the Refinement, written before any code exists.
