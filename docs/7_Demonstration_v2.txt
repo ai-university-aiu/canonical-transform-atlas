@@ -1,0 +1,160 @@
+7_Demonstration_v2.txt
+Repository: canonical-transform-atlas - Version 2 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Demonstration records the scenarios that were actually run against Canonical Transform Atlas version 0.1.0, with their real commands and abbreviated real output.
+
+Scenarios that could not be run are marked NOT RUN, and nothing is shown that was not seen.
+
+It replaces the first version, which was only a plan and now lives in the archive folder.
+
+WORDS TO KNOW
+
+• Demonstration - a showing of what a finished tool can do, which must be honest and reproducible.
+
+• Starter atlas - the sample atlas of 20 entries in the starter_atlas folder, used for demonstrations.
+
+• Manifest - a file in which a project lists its pipelines and the patterns they use.
+
+• Waiver - a written, time-limited permission to keep using a pattern that would otherwise be flagged.
+
+• Skew - a mismatch between how data is prepared in training and in serving.
+
+• Exit code - the small number a program hands back to say how it ended, where zero means success.
+
+• DOT - an open text format for drawing graphs.
+
+• Platform types - open source software on the user's own machines, Google Cloud Platform, Amazon Web Services, and Microsoft Azure.
+
+HOW TO REPRODUCE EVERYTHING BELOW
+
+• Install Rust, clone the repository, and run cargo build --release in the repository folder.
+
+• Run every command from the repository folder, so the relative paths below resolve.
+
+• The program is target/release/canonical_transform_atlas, written below as the program.
+
+• Every date comparison below uses as_of_date 2026-12-23 so the output repeats exactly.
+
+• The same commands are replayed by the conformance suite with 52 golden output files, so cargo test checks them byte for byte.
+
+SCENARIO: OPEN SOURCE SOFTWARE ON A LAPTOP - RUN
+
+• Setup - the program file and the starter_atlas folder on a local disk, and no account of any kind.
+
+• Search step - the command was: program search --atlas_location starter_atlas --modality tabular --problem missing_values.
+
+◦ Result: result_count 1, with pattern_identifier tabular_missing_value_imputation and owner_team data_platform_team.
+
+• Match step - the command was: program match --atlas_location starter_atlas --description_text with the sentence that the team fills empty age values with the column average computed over whatever data is being served.
+
+◦ Result: match_status matched, best match tabular_missing_value_imputation with score 400, and alternates tabular_outlier_clipping (200) and tabular_numeric_standardization (166).
+
+◦ The matched terms were listed with their field and weight, for example fill, empty, value, and column in the name or alias field with weight 30.
+
+◦ The best match also listed its two known skew risks, the first being that serving statistics differ from the frozen training statistics, and its two review questions.
+
+• Checklist step - the command was: program checklist --atlas_location starter_atlas --modalities tabular,text --output_format markdown.
+
+◦ Result: a Markdown file with a title and one section for tabular and one for text, with duplicate questions removed, and with the JSON form reporting item_count 31.
+
+• Bad manifest step - the command was: program validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/bad.yaml --as_of_date 2026-12-23.
+
+◦ Result: three errors, reference_missing for tabular_does_not_exist, reference_unapproved for tabular_ad_hoc_log_transform, and reference_deprecated for tabular_numeric_min_max_scaling whose message names the replacement tabular_numeric_standardization.
+
+◦ The verdict was fail and the exit code was 1, as the conformance case references_bad records.
+
+• Clean manifest step - the same command on tests/conformance/manifests/clean.yaml gave verdict pass and exit code 0.
+
+• Success check - the outputs match the committed golden files, which is checked by the test named every_case_matches_its_golden_file.
+
+◦ The five-minute newcomer test was NOT RUN, because no newcomer was timed.
+
+SCENARIO: WAIVERS AND DATES - RUN
+
+• Setup - tests/conformance/manifests/waived.yaml is the bad manifest plus a waiver for the deprecated pattern with an owner, a reason, and an expiry of 2027-01-15.
+
+• With as_of_date 2026-12-23 the deprecated finding was shown as waived with the waiver owner and expiry, two errors remained, the verdict was fail, and the waived finding did not count toward the exit code.
+
+• With as_of_date 2027-02-01 the same files gave a waiver_expired error, the reference_deprecated error returned unwaived, and there were 4 errors.
+
+• Other cases that were run - an invalid waiver with no owner, a waiver that tried to suppress reference_missing, and a waiver longer than 90 days all produced waiver_invalid.
+
+• Success check - repeating each run gave identical bytes, which the test repeated_runs_are_byte_identical checks for all 52 cases.
+
+SCENARIO: THE STALE DOCUMENTATION GUARD - RUN ON TEMPORARY REPOSITORIES
+
+• Setup - the tests build real temporary Git repositories, record a commit in an atlas entry, and then move the tag to a new commit.
+
+• Result - verify_implementations reported implementation_tag_moved for that entry and exit code 1, while a repository left alone verified with exit code 0.
+
+• With run_tests, a test script that exits with 1 gave implementation_tests_failed, and a script that sleeps for 30 seconds under a 1-second limit gave timed_out in about one second.
+
+• A missing tag, a missing repository, and a location starting with a hyphen were all reported as unresolvable, and an annotated tag resolved to its commit.
+
+• Success check - each planted fault was found and the clean repository was not flagged, in the tests of the file git_verification.
+
+• Limit - the starter atlas points at an example repository that does not exist, so running verify_implementations on the starter atlas itself reports every entry as unresolvable.
+
+SCENARIO: THE OWNERSHIP MAP - RUN, NOT DRAWN
+
+• The command was: program ownership_map --atlas_location starter_atlas --output_format dot.
+
+• Result: a DOT graph with a box node for each of the four teams and an owns edge from each team to each entry, and the replacement graph (--graph_kind replacement) showed two replaced_by edges.
+
+• Success check - every entry appears under exactly one team, which the golden files show.
+
+• The graph was NOT drawn into a picture with a graph viewer in this run.
+
+SCENARIOS NOT RUN
+
+• Google Cloud Platform scenario - NOT RUN, because the Google Cloud Storage adapter is not built.
+
+• Amazon Web Services scenario - NOT RUN, because the Amazon Simple Storage Service adapter is not built.
+
+• Microsoft Azure scenario - NOT RUN, because the Azure Blob Storage adapter is not built.
+
+• Running with a cloud address gives, for example, storage_error with code cloud_adapter_not_built and exit code 3, as the conformance case cloud_location_not_built records.
+
+• The read-only service and library scenario - NOT RUN, because neither the service nor any library is built.
+
+MAPPING TO THE SUCCESS CRITERIA
+
+• Matching quality - the 20 descriptions put the right entry in the top three for 19 of 20, which meets the target of nine in ten, but the descriptions are few and written by the builder.
+
+• Bad reference detection - the 11 manifests were all handled correctly, every planted fault was caught, and the clean manifests did not fail, but 11 is fewer than the 30 planned.
+
+• Platform identity - NOT MEASURED across platform types, and measured only as identical bytes across repeated local runs and between a folder and a compiled bundle.
+
+• First answer in five minutes - NOT MEASURED with a newcomer.
+
+• Performance - one measured run on a 1000-entry generated atlas took between 0.05 and 0.08 seconds per whole command, and these are single timings and not averages.
+
+HONEST LIMITS
+
+• The demonstration uses a starter atlas written by the builder, so it proves the tool works and does not prove that any real organization's patterns are good.
+
+• Matching quality was measured on descriptions written for the test.
+
+• Only one Linux machine was used.
+
+• No cloud service was reached.
+
+• A viewer should not conclude that the tool prevents skew, only that it makes the approved and the retired patterns easy to see and check.
+
+DEMONSTRATION GATE CHECKLIST
+
+• The demonstration runs honestly on the open source software path - done.
+
+• The demonstration runs on all four platform types - NOT DONE, three platform types were not run.
+
+• A skeptic can reproduce it from the repository with the fixed dates and the fixed atlas - done, with the commands above.
+
+• Results are compared with the success criteria in the Definition - done above, with two criteria not measured.
+
+• The limits are written down - done.
+
+DEMONSTRATION CHANGE LOG
+
+• 2026-12-23: This is the second version of the Demonstration, written after the local scenarios were run, and it supersedes the plan.

@@ -5,8 +5,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=for-the-badge" alt="license Apache--2.0">
   <img src="https://img.shields.io/badge/language-Rust-orange?style=for-the-badge" alt="language Rust">
-  <img src="https://img.shields.io/badge/status-documentation%20stage-yellow?style=for-the-badge" alt="status documentation%20stage">
-  <img src="https://img.shields.io/badge/version-0.1.0%20planned-lightgrey?style=for-the-badge" alt="version 0.1.0%20planned">
+  <img src="https://img.shields.io/badge/status-0.1.0%20built%20(local%20path)-green?style=for-the-badge" alt="status 0.1.0 built, local path">
+  <img src="https://img.shields.io/badge/version-0.1.0-blue?style=for-the-badge" alt="version 0.1.0">
 </p>
 
 <p align="center"><strong>A searchable, version-controlled catalog of approved preprocessing patterns, with owners, known failure modes, and a list of pipelines on unapproved patterns.</strong></p>
@@ -17,15 +17,55 @@
 
 > Canonical Transform Atlas is a searchable, version-controlled catalog of approved preprocessing patterns that tells every team which pattern to use, who owns it, how it usually goes wrong, and which pipelines still point at a pattern that is no longer approved.
 
-## Status: documentation first
+## Status: version 0.1.0, built for the local path
 
-This repository is at the **documentation stage**.
+Version 0.1.0 is **built, tested, and runs** on the open source software path (an ordinary computer with no cloud account). Everything in this section was actually run.
 
-All seven documents of the DSPARCD method (Definition, Specification, Pseudocode, Architecture, Refinement, Completion, Demonstration) are written at version one.
+| What | Result |
+|---|---|
+| Commands built | `search`, `match`, `show`, `checklist`, `validate_references`, `validate_atlas`, `verify_implementations`, `ownership_map`, `build_site`, `compile_atlas`, `schemas` |
+| Tests | 43 passed, 0 failed (12 London style with fakes, 31 Chicago style, property, real Git, and whole-program tests) |
+| Conformance suite | 52 command cases with byte-exact golden outputs in `tests/conformance` |
+| Output formats | JSON (default), text, Markdown, HTML, DOT, SARIF; 13 published JSON schemas in `schemas` |
+| Code rules | English Readable Code checker: 0 violations; clippy: no warnings |
+| Platform tested | Linux on one machine only |
 
-**No code has been written yet, no tests have been run, and nothing has been measured.** The Completion document says so plainly.
+### Not built in 0.1.0
 
-The first release is planned as version 0.1.0, built in Rust.
+- **Cloud storage adapters** for `gs://`, `s3://`, and `abfss://` addresses. They are recognized and stop with a clear storage error and exit code 3.
+- **The `serve` command and the read-only REST interface.**
+- **Thin libraries** for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
+- **Continuous integration examples** for GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines.
+- **Four-platform tests.** The compatibility matrix lists Google Cloud Platform, Amazon Web Services, and Microsoft Azure as untested and none may be called supported.
+
+## Build and use
+
+```bash
+# build (needs Rust and, for verify_implementations, the Git program)
+cargo build --release
+cargo test
+
+# search the starter atlas, then match a plain-language description
+./target/release/canonical_transform_atlas search --atlas_location starter_atlas --modality tabular --problem missing_values
+./target/release/canonical_transform_atlas match --atlas_location starter_atlas --description_text "we fill empty age values with the column average computed over whatever data is being served"
+
+# a review checklist, and a check of a project manifest (exit code 1 means findings)
+./target/release/canonical_transform_atlas checklist --atlas_location starter_atlas --modalities tabular,text --output_format markdown
+./target/release/canonical_transform_atlas validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/bad.yaml --as_of_date 2026-12-23
+
+# the atlas itself, ownership, a bundle, a static site, and the schemas
+./target/release/canonical_transform_atlas validate_atlas --atlas_location starter_atlas
+./target/release/canonical_transform_atlas ownership_map --atlas_location starter_atlas --output_format dot
+./target/release/canonical_transform_atlas compile_atlas --atlas_location starter_atlas --bundle_location /tmp/atlas_bundle.json
+./target/release/canonical_transform_atlas build_site --atlas_location starter_atlas --site_location /tmp/atlas_site
+./target/release/canonical_transform_atlas schemas
+```
+
+Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuration, or schema error, `3` an unreadable location or repository, `4` an internal error. Add `--output_format sarif` to `validate_references`, `validate_atlas`, or `verify_implementations` for code-review systems. Commands never write inside the atlas location. The starter atlas entries point at an example repository that does not exist, so use them for demonstrations only.
+
+### Changelog
+
+- **0.1.0 (2026-12-23)** - first build: eleven working commands, the starter atlas of 20 entries, 13 JSON schemas, local-folder and bundle atlas loading, waivers, and verification of canonical code references against Git.
 
 ## The documents
 
@@ -35,9 +75,9 @@ The first release is planned as version 0.1.0, built in Rust.
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v1.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v1.txt) | the test plan, risks, and gate checklist |
-| [Completion](docs/6_Completion_v1.txt) | the honest status report |
-| [Demonstration](docs/7_Demonstration_v1.txt) | the plan for showing the tool to the world |
+| [Refinement](docs/5_Refinement_v2.txt) | what was measured and decided, risks, and gate checklist |
+| [Completion](docs/6_Completion_v2.txt) | the honest status report, with what is not built |
+| [Demonstration](docs/7_Demonstration_v2.txt) | the scenarios that were really run, and those not run |
 
 ## How it is built
 
