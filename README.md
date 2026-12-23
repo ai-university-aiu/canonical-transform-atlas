@@ -78,6 +78,7 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 | [Refinement](docs/5_Refinement_v2.txt) | what was measured and decided, risks, and gate checklist |
 | [Completion](docs/6_Completion_v2.txt) | the honest status report, with what is not built |
 | [Demonstration](docs/7_Demonstration_v2.txt) | the scenarios that were really run, and those not run |
+| [Announcing paper](paper/canonical_transform_atlas_paper_v1.txt) | the scientific paper that announces version 0.1.0, with measurements and limits |
 
 ## How it is built
 
