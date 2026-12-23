@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "bundle_hash": {
+      "type": "string"
+    },
+    "bundle_location": {
+      "type": "string"
+    },
+    "entry_count": {
+      "type": "integer"
+    },
+    "schema_version": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "bundle_location",
+    "bundle_hash",
+    "entry_count"
+  ],
+  "title": "bundle_result",
+  "type": "object"
+}

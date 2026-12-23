@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "atlas_name": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "teams": {
+      "items": {
+        "properties": {
+          "contact_channel": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "pattern_identifiers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "team_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_name",
+          "description",
+          "contact_channel",
+          "pattern_identifiers"
+        ],
+        "title": "team",
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "unowned_pattern_identifiers": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "atlas_name",
+    "teams",
+    "unowned_pattern_identifiers"
+  ],
+  "title": "ownership_map",
+  "type": "object"
+}

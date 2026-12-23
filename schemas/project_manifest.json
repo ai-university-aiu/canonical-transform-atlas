@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "owner_team": {
+      "type": "string"
+    },
+    "pipelines": {
+      "items": {
+        "properties": {
+          "modality": {
+            "enum": [
+              "tabular",
+              "text",
+              "audio",
+              "image",
+              "video"
+            ]
+          },
+          "pipeline_name": {
+            "type": "string"
+          },
+          "transforms": {
+            "items": {
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "pattern_identifier": {
+                  "type": "string"
+                },
+                "transform_name": {
+                  "type": "string"
+                },
+                "version_tag": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "transform_name",
+                "pattern_identifier"
+              ],
+              "title": "transform",
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "pipeline_name",
+          "modality",
+          "transforms"
+        ],
+        "title": "pipeline",
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "project_name": {
+      "type": "string"
+    },
+    "waivers": {
+      "items": {
+        "properties": {
+          "created_on": {
+            "type": "string"
+          },
+          "expires_on": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "pattern_identifier": {
+            "type": "string"
+          },
+          "pipeline_name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rule_identifier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern_identifier",
+          "rule_identifier",
+          "pipeline_name",
+          "owner",
+          "reason",
+          "created_on",
+          "expires_on"
+        ],
+        "title": "waiver",
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "project_name",
+    "pipelines"
+  ],
+  "title": "project_manifest",
+  "type": "object"
+}

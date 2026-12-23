@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "pages_written": {
+      "type": "integer"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "site_location": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "site_location",
+    "pages_written"
+  ],
+  "title": "site_result",
+  "type": "object"
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "query": {
+      "type": "object"
+    },
+    "result_count": {
+      "type": "integer"
+    },
+    "results": {
+      "items": {
+        "properties": {
+          "known_skew_risk_count": {
+            "type": "integer"
+          },
+          "lifecycle_status": {
+            "type": "string"
+          },
+          "matched_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "modality": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_team": {
+            "type": "string"
+          },
+          "pattern_identifier": {
+            "type": "string"
+          },
+          "recommended_tool": {
+            "type": "string"
+          },
+          "relevance_score": {
+            "type": "integer"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern_identifier",
+          "name",
+          "modality",
+          "lifecycle_status",
+          "owner_team",
+          "relevance_score",
+          "matched_fields",
+          "summary",
+          "recommended_tool",
+          "known_skew_risk_count"
+        ],
+        "title": "result",
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "query",
+    "result_count",
+    "results"
+  ],
+  "title": "search_result",
+  "type": "object"
+}
