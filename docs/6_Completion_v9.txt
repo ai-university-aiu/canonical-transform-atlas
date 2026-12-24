@@ -1,0 +1,368 @@
+6_Completion_v9.txt
+Repository: canonical-transform-atlas - Version 9 - 2026-12-24
+
+PURPOSE OF THIS DOCUMENT
+
+This Completion document reports the honest status of Canonical Transform Atlas version 0.1.0 with its optional cloud storage adapters, which have now also been run against four free open source storage emulators, the newest being storage-testbench, which accepts the Google adapter's real write.
+
+It reports only what was built and run, it never rounds a plan up into a result, and every item that was not built is marked NOT BUILT.
+
+It replaces the eighth version, which now lives in the archive folder, and the only status that changed is that a single-file atlas bundle larger than 16,777,216 bytes is refused with a schema error, and the test counts rose by 11 in the default build and by 13 with every feature.
+
+WORDS TO KNOW
+
+• Emulator - a free open source program on this computer that imitates one cloud storage service, and it is not the real service, so passing against it is weaker evidence than passing against the real cloud.
+
+• Platform types - open source software on the user's own machines, Google Cloud Platform (GCP), Amazon Web Services (AWS), and Microsoft Azure.
+
+• Conformance suite - a fixed set of example inputs and expected outputs that every implementation must match byte for byte.
+
+• JavaScript Object Notation (JSON) schema - a machine-checkable description of what a JSON file must contain.
+
+• Representational State Transfer (REST) interface - a standard way for programs to call a service over the web.
+
+• Adapter - a thin piece of code that translates between the tool's stable interface and one platform's services.
+
+• Static Analysis Results Interchange Format (SARIF) - an open format for findings that code-review systems can display.
+
+• Semantic versioning - a numbering scheme in which the three numbers mean breaking changes, new features, and fixes.
+
+• Mini-regression - a run of only part of the planned tests, which must be reported as partial and never as a full run.
+
+STATUS TODAY
+
+• New in this version - a single-file atlas bundle larger than 16,777,216 bytes (16 mebibytes) is refused with a schema error and exit code 2 that names the size found, the limit, and the location, before the bundle is parsed, and compile_atlas refuses to write such a bundle.
+
+◦ Test counts before - the default run passed 84 tests and the all-features run passed 95 tests.
+
+◦ Test counts after - the default run passed 95 tests and the all-features run passed 108 tests, and the added tests are 11 in tests/bundle_size_limit.rs and 2 in tests/cloud_recording.rs, which run only with a cloud feature.
+
+◦ Conformance outputs - the 54 golden outputs were unchanged and no case was added, because a case could only name a 16 mebibyte committed file.
+
+◦ Also run and clean - release build, the clippy linter with all targets and all features with 0 warnings, and the English Readable Code comment checker on every Rust file with 0 violations.
+
+◦ Real program - run on a bundle of 16,777,217 bytes it gave exit code 2 and the message naming both numbers, on a bundle of exactly 16,777,216 bytes it succeeded, and on the starter bundle it succeeded.
+
+◦ Cloud path - a cloud bundle is now refused after a size request and before any download, proved only with a recording fake store, and not run against a real cloud or an emulator, because the shared emulators were not running.
+
+◦ One more defect fixed - the test counts in the section TEST RESULTS below had been left at the earlier numbers by the previous versions, and they now read the real totals.
+
+◦ Chosen number - 16 mebibytes was kept after measuring a generated atlas of 10,000 starter-like entries at 16,409,664 bytes, and the Owner may wish to review it, as the Refinement document explains.
+
+• Earlier change, for the record - an object that repeats a key is refused, at every nesting level, in every JSON file the tool reads, including the single-file atlas bundle, and the refusal names the key, the line, and the column.
+
+◦ Test counts before - the default run passed 70 tests and the all-features run passed 81 tests.
+
+◦ Test counts after - the default run passed 84 tests and the all-features run passed 95 tests, and the 14 added tests are in tests/repeated_json_keys.rs.
+
+◦ Conformance outputs - the 53 existing golden outputs were unchanged, one new case with a recorded refusal was added, which makes 54, and no JSON input of the existing cases has a repeated key.
+
+◦ Also run and clean - release build, the clippy linter with all targets and all features with 0 warnings, and the English Readable Code comment checker on every Rust file with 0 violations.
+
+◦ Timing - the extra pass took about 3.5 milliseconds on a 1,010,776-byte JSON document against about 4.9 milliseconds for the parse itself, single measurements on one laptop.
+
+◦ Not covered - the tool reads no JSON Lines file and keeps no ledger or history, so those were not applicable, the embedded schemas and the tool's own output are not checked because they are never read from outside, a document that is both malformed and repeating reports the repeat if the repeat comes first, the real cloud and emulator paths were not re-run, because the shared emulators were not running, and the bundle reader has no size limit of its own beyond the storage adapter's limit.
+
+• Earlier change, for the record - a YAML mapping, or a JSON object read as YAML, that repeats a key was refused at every nesting level in every YAML file and every JSON file read as YAML, with a message that gave no line for a JSON document.
+
+◦ Test counts before - the default run passed 55 tests and the all-features run passed 66 tests.
+
+◦ Test counts after - the default run passed 70 tests and the all-features run passed 81 tests, and the 15 added tests are in tests/repeated_keys.rs.
+
+◦ Conformance outputs - the 52 existing golden outputs were unchanged, one new case with a recorded refusal was added, which makes 53, and no input of the existing cases has a repeated key.
+
+◦ Also run and clean - release build, the clippy linter with all targets and all features with 0 warnings, and the English Readable Code comment checker on every Rust file with 0 violations.
+
+◦ Honest finding - the library already refused repeated keys when reading into its generic value, so the visible change is mostly a stable message that names the key, plus a rule that no longer depends on the library.
+
+◦ Not covered then, now covered - the atlas bundle was left out of that earlier change and is covered by the new item above.
+
+◦ Earlier status kept below - the emulator results in this document are from the earlier version and were not repeated.
+
+• Earlier change, for the record - the shared cloud feature was renamed from cloud_runtime to cloud_storage, and the YAML library was switched to serde_yaml_ng, with test counts 47 to 55 and 58 to 66.
+
+• Earlier change, for the record - the Google adapter's real write was run against Google's own free open source storage-testbench (Apache License 2.0, commit 34353fb dated 2026-11-30), and the result is below.
+
+◦ Google Cloud Storage adapter against storage-testbench - 8 of 8 checks passed (round trip, write, exists, listing, missing, oversized, headline, and output_write), with limits, because the testbench omits the ETag and Last-Modified headers that real Google sends and does not implement the plain list request, so the checks ran through a test relay that adds those headers and answers the list request from the testbench's own JSON listing.
+
+◦ What the write test proved - bytes written by the adapter, including a 300,000-byte object of every byte value, were read back identical through the adapter and through the testbench's JSON interface, the tool's own --output_location, --bundle_location, and --site_location writes put the same bytes in the Google location as in a local file, and the headline commands ran on an atlas that the adapter itself wrote.
+
+◦ No defect was found, and no source file was changed.
+
+◦ Real Google was NOT RUN, and the adapter's handling of a real ETag, Last-Modified, and list answer, and large multipart or resumable uploads, are untested.
+
+• Earlier in this version line - the cloud storage adapters were run against three free open source emulators on this computer, and the result is below.
+
+◦ Amazon Simple Storage Service adapter against Moto 5.2.7 (Apache License 2.0) - 7 of 7 checks passed.
+
+◦ Azure Blob Storage adapter against Azurite 3.38.0 (MIT license) - 7 of 7 checks passed, through the blob endpoint only.
+
+◦ Google Cloud Storage adapter against fake-gcs-server 1.56.1 (two-clause Berkeley Software Distribution license) - 7 of 7 checks passed, but its write check records a LIMIT, because that emulator does not implement the upload request the adapter sends, so the adapter's write was not tested against it and its test objects were seeded through the emulator's own interface, and the write was later tested against storage-testbench instead.
+
+◦ The seven checks per platform are round trip of bytes, write, exists, sorted listing, missing object with exit code 3, oversized object refused without download, and the headline commands matching local results.
+
+◦ One defect was found and fixed - the Google adapter had no standard way to be pointed at an emulator, so it now reads the standard variable STORAGE_EMULATOR_HOST when it is set.
+
+◦ The emulator tests skip with a printed note unless the environment variable EMULATOR_TESTS is 1, so cargo test stays hermetic.
+
+◦ Every real-cloud test is still NOT RUN, and no cloud may be called supported.
+
+• Earlier in this version line - the optional cloud storage adapters for gs://, s3://, and abfss:// addresses are BUILT behind the feature flags google_cloud, amazon_web_services, and microsoft_azure.
+
+◦ They were tested first against a simulated store that keeps objects in memory and against a hand-written fake that records requests, and now also against the emulators above.
+
+◦ They were NOT RUN against any real cloud, so they are untested against the real Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage, and no platform may be called supported or tested.
+
+◦ The default build has no new dependency and behaves as before, so gs://, s3://, and abfss:// addresses still stop with the not built error and exit code 3 unless a feature flag is on.
+
+◦ The crate version stays 0.1.0, because raising it would change the version text inside the SARIF golden outputs and so change conformance output bytes.
+
+• Version 0.1.0 is built as one Rust crate with a library and a command-line program, and it builds in release mode and runs.
+
+• All 12 commands of the Specification exist: search, match, show, checklist, validate_references, validate_atlas, verify_implementations, ownership_map, build_site, compile_atlas, serve, and schemas.
+
+◦ Eleven of them do real work on the local path, and with a cloud feature on they accept cloud addresses as well, untested against a real cloud.
+
+◦ serve is NOT BUILT and answers with a configuration error and exit code 2.
+
+• The atlas loads from a local folder or from a single compiled bundle file, with the same answers either way.
+
+• Output is available as JSON (the default), text, Markdown, and HTML for every command, as DOT for ownership_map and the replacement graph, and as SARIF for validate_references, validate_atlas, and verify_implementations.
+
+• 13 JSON schemas are published in the schemas folder, embedded in the program, and printed by the schemas command, and every JSON golden output validates against its schema.
+
+• A starter atlas of 20 entries across the five modalities and four teams is committed in the starter_atlas folder, including two deprecated entries that each name a replacement and one unapproved entry.
+
+• The starter atlas entries point at an example repository that does not exist, so verify_implementations on the starter atlas would report implementation_unresolvable, and the real verification was tested only on temporary repositories built by the tests.
+
+TEST RESULTS
+
+• cargo test result in the default build: 95 tests passed and 0 failed, in the test files named below, plus no tests inside the library or program files.
+
+• cargo test --all-features result: 108 tests passed and 0 failed, in the test files named below, because 13 tests (7 in cloud_recording, 2 in cloud_translation, and 4 in emulator_storage) exist only when a cloud feature is on.
+
+• EMULATOR_TESTS=1 cargo test --all-features result at the time of the emulator work, not repeated for this change because the shared emulators were not running: 58 tests passed and 0 failed, and in that run the 4 emulator tests did real work and printed 29 PASS lines, 7 for each of fake-gcs-server, Moto, and Azurite and 8 for storage-testbench, with one LIMIT line for the fake-gcs-server write and two LIMIT lines for storage-testbench.
+
+◦ emulator_storage (Chicago style against real emulators, one test per emulator): 4 passed in both runs, and without EMULATOR_TESTS, or with nothing answering at the testbench address, they only print SKIPPED and pass, so a passing count of 58 in a plain all-features run does not by itself show that the emulators were used.
+
+◦ boundaries (London style, fakes): 12 passed.
+
+◦ bundle_size_limit (Chicago style, London style with a recording fake of the storage trait, the real command line, and one property test): 11 passed.
+
+◦ cloud_locations (Chicago style, address parsing for good, bad, trailing slash, empty path, and dotted path forms): 4 passed, in both builds.
+
+◦ cloud_recording (London style, a hand-written fake store that records requested paths, plus error mapping for missing, denied, unauthenticated, unreachable, foreign container, and oversized objects and oversized bundles): 7 passed, with a cloud feature only.
+
+◦ cloud_translation (Chicago style, the starter atlas loaded through gs, s3, and abfss addresses on a simulated store and compared with the local load, plus a read, write, list, and exists round trip): 2 passed, with a cloud feature only.
+
+◦ repeated_keys (Chicago style, London style with a fake store, and one property test): 15 passed.
+
+◦ repeated_json_keys (Chicago style, London style with a fake store standing in for a cloud location, the real command line, and one property test): 14 passed.
+
+◦ conformance_replay (54 golden cases, schema checks, matching rate): 5 passed.
+
+◦ core_logic (Chicago style): 11 passed.
+
+◦ git_verification (real Git repositories): 5 passed.
+
+◦ properties (proptest, 256 random cases per property by default): 5 passed.
+
+◦ system_behaviour (read-only proof, bundle, site, the real binary, source rules): 5 passed.
+
+• cargo build --release succeeds, and the default release program is 1,698,208 bytes, about 1.7 megabytes.
+
+• cargo build --release --all-features succeeds, and that release program is 9,792,304 bytes, about 9.8 megabytes.
+
+• cargo clippy --all-targets --all-features reports no warnings, and cargo clippy --all-targets in the default build reports none either.
+
+• The English Readable Code checker script reports 0 violations on all 35 source files, all 14 test files, and the one test helper module, and a test inside the suite checks the same rule, the 500-line file limit, and the 50-line function limit.
+
+• Matching quality on the 20 planned descriptions - the right entry is in the top three for 19 of 20 (95 percent), above the target of nine in ten, but the descriptions were written by the builder and are optimistic.
+
+• Bad reference detection on 11 manifests - every planted fault was found with its own rule identifier, and the clean manifest and the JSON-format manifest passed.
+
+• The suite is a local, single-platform run on Linux, and it is not a mini-regression of a larger planned run, because the larger planned run was not built.
+
+REQUIREMENT BY REQUIREMENT
+
+Must have requirements built and tested on the local path:
+
+• requirement_search_filters_by_modality, requirement_search_filters_by_problem, requirement_match_returns_closest_entry, requirement_match_surfaces_skew_risks, requirement_match_explains_score - built and covered by golden cases and unit tests.
+
+• requirement_checklist_from_modalities, requirement_checklist_from_manifest, requirement_checklist_serves_each_audience - built, and the audiences differ by their templates.
+
+• requirement_references_must_exist, requirement_references_must_be_active, requirement_waivers_need_owner_and_expiry - built, with cases for missing, unapproved, deprecated, valid, expired, invalid, and too-long waivers.
+
+• requirement_implementation_reference_resolves - built and tested against real temporary Git repositories, including moved tags, missing tags, missing repositories, and annotated tags.
+
+• requirement_ownership_is_mapped, requirement_schemas_are_published, requirement_exit_codes_are_stable - built and tested.
+
+• requirement_same_answers_on_every_platform - built for repeat runs on one platform, since output is sorted and carries no clock time, but identity across four platform types was NOT tested.
+
+• requirement_no_cloud_account_needed, requirement_no_vendor_sdk_in_core, requirement_read_only_toward_the_atlas, requirement_whole_word_names, requirement_english_readable_code, requirement_independence_from_other_tools - built and checked.
+
+• requirement_untrusted_input_is_safe - built for size limits, nesting limits, alias refusal, symbolic links, and climbing paths, and HTML escaping, but a formal security review was not done.
+
+Must have requirements only partly met or NOT BUILT:
+
+• requirement_atlas_loads_from_any_location and requirement_locations_accept_all_forms - BUILT for all four address forms, and TESTED only for the local path, for simulated cloud stores, and for three emulators, so the three cloud forms are untested against a real cloud, and without a feature flag they stop with storage_error and exit code 3.
+
+• requirement_equal_platform_support - NOT MET as a tested claim, because the three adapters share one implementation and give the same results on a simulated store and on three emulators, but no real cloud platform was tested.
+
+• requirement_library_conformance - NOT BUILT, because no library in any language exists.
+
+Should have requirements:
+
+• requirement_match_reports_ambiguity, requirement_deprecation_names_replacement, requirement_implementation_tests_run_on_request, requirement_static_site_is_built - built and tested.
+
+• requirement_rest_interface_is_read_only - NOT BUILT.
+
+• requirement_performance_targets_are_met - measured, and the measured process times are inside the planned numbers, with the caveats below.
+
+NOT BUILT
+
+• The cloud adapters themselves are built, but every real-cloud test is NOT RUN, and the default build, which has no feature flag, still cannot use gs://, s3://, or abfss:// addresses.
+
+• The platform adapter for secrets, which only the serve command would have needed.
+
+• The serve command and the read-only REST interface.
+
+• The thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp, and so the shared-suite check for libraries.
+
+• The continuous integration example files for GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines.
+
+• The include_generated_time option.
+
+• Tests of the Google adapter's handling of a real ETag, Last-Modified, and list answer, and of multipart or resumable uploads, because storage-testbench omits the first two, lacks the list request, and lacks the resumable upload, and tests through the Azure dfs endpoint, which Azurite does not offer.
+
+• Tests against a real Google Cloud Storage bucket, a real Amazon Simple Storage Service bucket, and a real Azure Blob Storage container, and the byte-identity comparison across four platform types on real services.
+
+• Real use of the platform credential search, which was never exercised, because no real credential was used or looked for.
+
+• Mutation testing, a formal security review, and the dependency vulnerability check in continuous integration.
+
+• Portable Document Format study guides and signing of atlas bundles, which the Specification postponed.
+
+• The scientific paper that announces the tool, and the owner sign-off.
+
+COMPATIBILITY MATRIX
+
+• Local open source software path on Linux - search, match, show, checklist, validate_references, validate_atlas, verify_implementations, ownership_map, build_site, compile_atlas, schemas - TESTED on one machine.
+
+• Local path on macOS and Windows - UNTESTED, and run_tests is known to need a Unix shell.
+
+• Google Cloud Platform (gs://) - adapter BUILT, write path tested against the free open source emulator storage-testbench (Apache License 2.0, commit 34353fb) with 8 of 8 checks passing, through a test relay that adds the ETag and Last-Modified headers the testbench omits and answers its unimplemented list request from its JSON listing, and also tested against fake-gcs-server 1.56.1 (Berkeley Software Distribution two-clause license) with 7 of 7 checks passing, real Google NOT RUN, so untested against the real service.
+
+• Amazon Web Services (s3://) - adapter BUILT, tested against the free open source emulator Moto 5.2.7 (Apache License 2.0) with 7 of 7 checks passing, real-cloud tests NOT RUN, so untested against the real service.
+
+• Microsoft Azure (abfss://) - adapter BUILT, tested against the free open source emulator Azurite 3.38.0 (MIT license) with 7 of 7 checks passing through the blob endpoint only, the dfs endpoint that real abfss addresses name NOT TESTED, real-cloud tests NOT RUN, so untested against the real service.
+
+• The four location forms check - simulated by the in-memory test the_three_cloud_forms_load_the_same_atlas_as_the_local_path, and repeated against the emulators by the headline check, which runs the real program on each emulator and finds the same output as the local run, and this does not show that the real services behave the same.
+
+• No cloud platform may be listed as supported or as tested.
+
+MEASURED PERFORMANCE
+
+• Reference machine - a laptop with a 12th Generation Intel Core i7-12700H processor (20 logical processors) running Linux, using the release build, measured once each with the shell time command, so these are single runs and not averages.
+
+• A generated atlas of 1000 entries - validate_atlas took 0.067 seconds of whole-program time, search 0.065 seconds, and match 0.052 seconds, against planned targets of 0.5 seconds for loading and 50 milliseconds for answering once loaded, and because the times include loading, the answering part alone is lower.
+
+• checklist for all five modalities on that atlas took 0.076 seconds against a target of 0.2 seconds.
+
+• validate_references on a manifest of 500 transforms took 0.083 seconds against a target of 0.3 seconds.
+
+• The cloud adapters were not measured for speed, and the default code path was not re-measured, because it is unchanged.
+
+• The default program file is about 1.7 megabytes against a target of under 30 megabytes, and the peak memory of a search on 1000 entries was about 5 megabytes against a target of 200 megabytes.
+
+• The generated entries were copies of one real entry with new identifiers, so a real atlas with longer text might be a little slower.
+
+KNOWN LIMITS
+
+• Matching is word-based and can miss good matches, and the one miss in 20 is recorded in the Refinement document.
+
+• Markdown output does not escape atlas text, and only HTML output is escaped, which is a gap against the Architecture, which asked for both.
+
+• validate_atlas run on a compiled bundle cannot name source files, because bundles do not keep file paths.
+
+• The bundle hash detects damage or editing, but it is not a signature and does not prove who made the bundle.
+
+• run_tests executes whatever command an entry holds, so the atlas must be trusted before that option is used.
+
+• The program writes no log lines at the default level, and the summary line at info level counts entries and findings but not run seconds, because the core does not read the clock.
+
+• The YAML library is now serde_yaml_ng, a maintained continuation, and its error wording for broken YAML may differ from the old library in ways no test records.
+
+• The cloud adapters list and read synchronously one object at a time through a small runtime, so loading a large atlas from a real cloud may be slow, and this was not measured.
+
+• The bundle size limit is one fixed number, 16,777,216 bytes, which holds about 10,200 entries as short as the starter entries and far fewer entries of long text, the tool has no limit on the number of entries, and a bundle read from the cloud now costs one more metadata request than before, which was not timed.
+
+• The Azure adapter uses the account name from the address and the crate's standard environment search, and it uses the blob endpoint of the account, which was not tried against a real account with a hierarchical namespace.
+
+• A cloud address is accepted only in the long Azure form, abfss://container@account.dfs.core.windows.net/path.
+
+• With a cloud feature on, the conformance case cloud_location_not_built is skipped, so that suite passes unchanged only in the default build.
+
+DEFINITION OF DONE FOR VERSION 0.1.0 - HONEST CHECK
+
+• Every Must have requirement is implemented and has a passing test - NO, because the library requirements are not built and the cloud requirements are tested only against a simulated store and four emulators.
+
+• Every Should have requirement is implemented or recorded as postponed - the REST interface is recorded here as NOT BUILT, and the rest are built.
+
+• Unit, integration, and conformance tests pass in both styles on the open source software path - YES, on one Linux machine.
+
+• The conformance suite passes on the other three platform types - NO, not run, and only a simulated cloud store and four emulators were used, which are not the real services.
+
+• At least the Python library passes the conformance suite - NO, not built.
+
+• Every Rust line follows the English Readable Code rule - YES, checked by script and by a test.
+
+• The README exists, schemas are published, and the license is Apache-2.0 - YES.
+
+• Measured performance is recorded - YES, once, on one machine.
+
+• The security review is complete - NO.
+
+• Every demonstration scenario has been run - NO, the local scenarios were run and the cloud, service, and library scenarios were not.
+
+• Owner sign-off is recorded - NO.
+
+• The first release is version 0.1.0 and version 1.0.0 is not released - the crate version is 0.1.0, and no release or tag was created.
+
+WHAT REMAINS TO BE DONE
+
+• Run the bundle size check against the emulators when they are running, and decide whether 16 mebibytes is the right limit for the largest atlas the Owner expects.
+
+• Run the whole conformance suite against a real Google Cloud Storage bucket, a real Amazon Simple Storage Service bucket, and a real Azure Blob Storage container, with byte-identical output, using accounts the Owner provides.
+
+• Build the read-only REST interface and the secret adapter.
+
+• Write the thin Python library first, then the other four, each passing the conformance suite.
+
+• Write the four continuous integration examples and run them.
+
+• Grow the starter atlas to about 40 entries and the descriptions to about 40 written by people other than the builder, and re-measure matching.
+
+• Escape Markdown output, add the include_generated_time option, and replace the YAML library.
+
+• Run mutation testing, the dependency vulnerability check, and a security review.
+
+• Write the announcing paper and obtain the Owner sign-off.
+
+COMPLETION CHANGE LOG
+
+• 2026-12-23: This is the second version of the Completion document, written after version 0.1.0 was built, and it supersedes the status of documents only.
+
+• 2026-12-23: This is the third version of the Completion document, written after the optional cloud storage adapters were built, and it supersedes the second version.
+
+• 2026-12-23: This is the fourth version of the Completion document, written after the cloud storage adapters were run against three free open source storage emulators, and it supersedes the third version.
+
+• 2026-12-24: This is the fifth version of the Completion document, written after the Google adapter's real write was tested against storage-testbench, and it supersedes the fourth version.
+
+• 2026-12-24: This is the sixth version of the Completion document, written after the shared cloud feature was renamed to cloud_storage and the YAML library was switched to serde_yaml_ng, and it supersedes the fifth version.
+
+• 2026-12-24: This is the seventh version of the Completion document, written after repeated mapping keys became a refusal, and it supersedes the sixth version.
+
+• 2026-12-24: This is the eighth version of the Completion document, written after repeated object keys in JSON, including the atlas bundle, became a refusal, and it supersedes the seventh version.
+
+• 2026-12-24: This is the ninth version of the Completion document, written after the single-file atlas bundle got a size limit of 16,777,216 bytes, and it supersedes the eighth version.

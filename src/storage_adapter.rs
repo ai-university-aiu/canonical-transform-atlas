@@ -12,6 +12,11 @@ pub const MAXIMUM_STORED_FILE_BYTES: u64 = 67_108_864;
 pub trait StorageAdapter {
     // Declare the read operation - Purpose: Fetch the bytes of one file
     fn read_file(&self, location: &str) -> AtlasResult<Vec<u8>>;
+    // Declare the size operation with a default - Purpose: Learn how large a file is without downloading it, so a caller can refuse an oversized file early; the default reads the file and is meant only for simple fakes
+    fn file_size(&self, location: &str) -> AtlasResult<u64> {
+        // Read the file and return its length to the calling function - Purpose: Give a correct answer even for adapters that cannot ask for the size alone
+        self.read_file(location).map(|bytes| bytes.len() as u64)
+    }
     // Declare the list operation - Purpose: Fetch the sorted paths of every file under a folder
     fn list_files(&self, location: &str) -> AtlasResult<Vec<String>>;
     // Declare the write operation - Purpose: Store bytes at a location
@@ -67,6 +72,12 @@ impl StorageAdapter for LocalStorage {
         }
         // Return the file bytes to the calling function - Purpose: Give the caller the content
         fs::read(location).map_err(|failure| error_model_storage(location, &format!("The file cannot be read: {}", failure)))
+    }
+
+    // Define the size operation - Purpose: Report the size of a local file from its metadata, without reading it
+    fn file_size(&self, location: &str) -> AtlasResult<u64> {
+        // Return the length from the metadata to the calling function - Purpose: Report an unreadable file the same way the read does
+        fs::metadata(location).map(|metadata| metadata.len()).map_err(|failure| error_model_storage(location, &format!("The file cannot be read: {}", failure)))
     }
 
     // Define the list operation - Purpose: List files under a folder in sorted order
