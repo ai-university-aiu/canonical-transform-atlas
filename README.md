@@ -24,7 +24,7 @@ Version 0.1.0 is **built, tested, and runs** on the open source software path (a
 | What | Result |
 |---|---|
 | Commands built | `search`, `match`, `show`, `checklist`, `validate_references`, `validate_atlas`, `verify_implementations`, `ownership_map`, `build_site`, `compile_atlas`, `schemas` |
-| Tests | Default build: 47 passed, 0 failed. With `--all-features`: 58 passed (4 of them are emulator tests that skip unless EMULATOR_TESTS=1), 0 failed (London style with fakes, Chicago style, property, real Git, and whole-program tests) |
+| Tests | Default build: 55 passed, 0 failed. With `--all-features`: 66 passed (4 of them are emulator tests that skip unless EMULATOR_TESTS=1), 0 failed (London style with fakes, Chicago style, property, real Git, and whole-program tests) |
 | Conformance suite | 52 command cases with byte-exact golden outputs in `tests/conformance` |
 | Output formats | JSON (default), text, Markdown, HTML, DOT, SARIF; 13 published JSON schemas in `schemas` |
 | Code rules | English Readable Code checker: 0 violations; clippy: no warnings (default and `--all-features`) |
@@ -130,6 +130,7 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 
 ### Changelog
 
+- **Feature rename and YAML library switch (2026-12-24)** - the shared base feature that `google_cloud`, `amazon_web_services`, and `microsoft_azure` switch on is now named `cloud_storage` (it was `cloud_runtime`), and the YAML library is now `serde_yaml_ng` 0.10.0 instead of the unmaintained `serde_yaml` 0.9. The 79 conformance files are byte-identical before and after, and 8 new tests prove the safe-parsing limits still hold (55 tests in the default build, 66 with every feature). The emulator tests were not re-run for this change.
 - **Google write tests (2026-12-24)** - the Google adapter's real write now runs against Google's own storage-testbench (1 new test, 58 in all with every feature; 47 in the default build; 8 of 8 checks, with the limits listed above, run through a test relay); no defect found, no source change; real Google NOT RUN.
 - **Emulator tests (2026-12-23)** - the three cloud adapters now run against Moto, fake-gcs-server, and Azurite (3 new tests, 57 in all at that time with every feature; 47 in the default build); one defect fixed (the Google adapter now honours `STORAGE_EMULATOR_HOST`); the Google adapter's own write and the Azure dfs endpoint remain untested; real-cloud tests NOT RUN.
 - **0.1.0 plus cloud storage adapters (2026-12-23)** - optional `google_cloud`, `amazon_web_services`, and `microsoft_azure` features serve `gs://`, `s3://`, and `abfss://` locations through the existing storage trait; 7 new tests with a cloud feature plus 4 address-parsing tests in every build; the crate version stays 0.1.0 because raising it would change SARIF conformance output bytes; untested against a real cloud.
@@ -142,11 +143,11 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v2.txt) | every algorithm, written in English Readable Code |
-| [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v5.txt) | what was measured and decided, risks, and gate checklist |
-| [Completion](docs/6_Completion_v5.txt) | the honest status report, with what is not built |
+| [Architecture](docs/4_Architecture_v2.txt) | the Rust design and the platform adapters |
+| [Refinement](docs/5_Refinement_v6.txt) | what was measured and decided, risks, and gate checklist |
+| [Completion](docs/6_Completion_v6.txt) | the honest status report, with what is not built |
 | [Demonstration](docs/7_Demonstration_v5.txt) | the scenarios that were really run, and those not run |
-| [Announcing paper](paper/canonical_transform_atlas_paper_v4.txt) | the scientific paper that announces version 0.1.0 with its optional cloud storage adapters and their emulator tests, with measurements and limits |
+| [Announcing paper](paper/canonical_transform_atlas_paper_v5.txt) | the scientific paper that announces version 0.1.0 with its optional cloud storage adapters and their emulator tests, with measurements and limits |
 
 ## How it is built
 

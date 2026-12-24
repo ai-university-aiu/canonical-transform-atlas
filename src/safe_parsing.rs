@@ -37,13 +37,13 @@ fn safe_parsing_has_alias(text: &str) -> bool {
 }
 
 // Define a function called safe_parsing_depth taking a YAML value - Purpose: Measure how deeply a document is nested
-fn safe_parsing_depth(value: &serde_yaml::Value) -> usize {
+fn safe_parsing_depth(value: &serde_yaml_ng::Value) -> usize {
     // Conditional block: Choose the measure by the kind of value - Purpose: Count only containers
     match value {
         // Match a sequence - Purpose: Add one to the deepest item
-        serde_yaml::Value::Sequence(items) => 1 + items.iter().map(safe_parsing_depth).max().unwrap_or(0),
+        serde_yaml_ng::Value::Sequence(items) => 1 + items.iter().map(safe_parsing_depth).max().unwrap_or(0),
         // Match a mapping - Purpose: Add one to the deepest value
-        serde_yaml::Value::Mapping(map) => 1 + map.values().map(safe_parsing_depth).max().unwrap_or(0),
+        serde_yaml_ng::Value::Mapping(map) => 1 + map.values().map(safe_parsing_depth).max().unwrap_or(0),
         // Match any scalar - Purpose: Scalars add no depth
         _ => 0,
     }
@@ -64,12 +64,12 @@ pub fn safe_parsing_parse_yaml<T: DeserializeOwned>(bytes: &[u8], location: &str
         return Err(error_model_schema(location, "YAML anchors and aliases are not allowed."));
     }
     // Parse the text into a generic value - Purpose: Check the nesting depth before building the final structure
-    let value: serde_yaml::Value = serde_yaml::from_str(text).map_err(|failure| error_model_schema(location, &format!("The file is not valid YAML: {}", failure)))?;
+    let value: serde_yaml_ng::Value = serde_yaml_ng::from_str(text).map_err(|failure| error_model_schema(location, &format!("The file is not valid YAML: {}", failure)))?;
     // Conditional block: If the document is nested too deeply, then perform the following actions - Purpose: Refuse stack-exhausting input
     if safe_parsing_depth(&value) > MAXIMUM_DEPTH {
         // Return a schema error to the calling function - Purpose: Name the nesting problem
         return Err(error_model_schema(location, "The file is nested too deeply."));
     }
     // Convert the generic value into the chosen structure and return it to the calling function - Purpose: Give callers typed data or a clear schema error
-    serde_yaml::from_value(value).map_err(|failure: serde_yaml::Error| -> AtlasError { error_model_schema(location, &format!("The file does not match the expected structure: {}", failure)) })
+    serde_yaml_ng::from_value(value).map_err(|failure: serde_yaml_ng::Error| -> AtlasError { error_model_schema(location, &format!("The file does not match the expected structure: {}", failure)) })
 }
