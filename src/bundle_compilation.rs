@@ -4,6 +4,8 @@ use crate::atlas_model::{atlas_model_to_value, Atlas, AtlasEntry, AtlasManifest,
 use crate::atlas_validation::atlas_validation_validate_atlas;
 // Import the error helpers - Purpose: Report damaged bundles
 use crate::error_model::{error_model_schema, AtlasResult};
+// Import the repeated key check - Purpose: Refuse bundles in which an object repeats a key
+use crate::repeated_json_key_checking::repeated_json_key_checking_find;
 // Import the canonical JSON writer - Purpose: Hash a stable text form
 use crate::report_rendering::report_rendering_canonical_json;
 // Import the hashing trait and function - Purpose: Compute the SHA-256 bundle hash
@@ -44,6 +46,11 @@ pub fn bundle_compilation_compile_bundle(atlas: &Atlas) -> Result<Value, Vec<Fin
 
 // Define a function called bundle_compilation_parse_bundle taking bytes and a location - Purpose: Read a bundle, check its hash, and return the atlas inside
 pub fn bundle_compilation_parse_bundle(bytes: &[u8], location: &str) -> AtlasResult<Atlas> {
+    // Conditional block: If any object at any level repeats a key, then perform the following actions - Purpose: Refuse a bundle in which the last value would silently win
+    if let Some(repeat) = repeated_json_key_checking_find(bytes) {
+        // Return a schema error to the calling function - Purpose: Name the repeated key and its position, with the same category as other malformed bundles
+        return Err(error_model_schema(location, &format!("The bundle is refused because an object repeats a key - {}", repeat)));
+    }
     // Parse the bytes as JSON - Purpose: Read the document
     let mut document: Value = serde_json::from_slice(bytes).map_err(|failure| error_model_schema(location, &format!("The bundle is not valid JSON: {}", failure)))?;
     // Remove the stored hash from the document - Purpose: Recompute the hash over the same content that was hashed

@@ -51,3 +51,4 @@ cloud_location_not_built|3|search --atlas_location gs://bucket/atlas
 unknown_scheme|2|search --atlas_location ftp://host/atlas
 serve_not_built|2|serve --atlas_location starter_atlas
 references_repeated_key|2|validate_references --atlas_location starter_atlas --manifest_location tests/conformance/manifests/repeated_key.yaml --as_of_date 2026-12-23
+search_bundle_repeated_key|2|search --atlas_location tests/conformance/repeated_key_bundle.json
