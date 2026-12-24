@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "schema_violation",
+    "error_kind": "schema_error",
+    "location": "tests/conformance/repeated_key_bundle.json",
+    "message": "The bundle is refused because an object repeats a key - repeated key: schema_version at line 4 column 18",
+    "remediation": "Correct the named file so that it follows the published schema."
+  },
+  "schema_version": "1.0.0"
+}

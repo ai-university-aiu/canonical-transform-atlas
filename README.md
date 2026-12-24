@@ -24,8 +24,8 @@ Version 0.1.0 is **built, tested, and runs** on the open source software path (a
 | What | Result |
 |---|---|
 | Commands built | `search`, `match`, `show`, `checklist`, `validate_references`, `validate_atlas`, `verify_implementations`, `ownership_map`, `build_site`, `compile_atlas`, `schemas` |
-| Tests | Default build: 70 passed, 0 failed. With `--all-features`: 81 passed (4 of them are emulator tests that skip unless EMULATOR_TESTS=1), 0 failed (London style with fakes, Chicago style, property, real Git, and whole-program tests) |
-| Conformance suite | 53 command cases with byte-exact golden outputs in `tests/conformance` |
+| Tests | Default build: 84 passed, 0 failed. With `--all-features`: 95 passed (4 of them are emulator tests that skip unless EMULATOR_TESTS=1), 0 failed (London style with fakes, Chicago style, property, real Git, and whole-program tests) |
+| Conformance suite | 54 command cases with byte-exact golden outputs in `tests/conformance` |
 | Output formats | JSON (default), text, Markdown, HTML, DOT, SARIF; 13 published JSON schemas in `schemas` |
 | Code rules | English Readable Code checker: 0 violations; clippy: no warnings (default and `--all-features`) |
 | Platform tested | Linux on one machine only |
@@ -130,7 +130,8 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 
 ### Changelog
 
-- **Repeated YAML keys refused (2026-12-24)** - a YAML or JSON file in which one mapping repeats a key is now refused with a schema error (exit code 2) that names the key, at every nesting level; the single-file atlas bundle, read by a separate JSON reader, is not covered; 15 new tests (70 in the default build, 81 with every feature) and one new conformance case, with the 52 earlier outputs unchanged.
+- **Repeated JSON keys refused, including the atlas bundle (2026-12-24)** - a JSON object that repeats a key, in a single-file atlas bundle or in any JSON file the tool reads, is now refused with a schema error (exit code 2) naming the key, line, and column; 14 new tests (84 in the default build, 95 with every feature) and one new conformance case, with the 53 earlier outputs unchanged.
+- **Repeated YAML keys refused (2026-12-24)** - a YAML or JSON file in which one mapping repeats a key is now refused with a schema error (exit code 2) that names the key, at every nesting level; 15 new tests (70 in the default build, 81 with every feature) and one new conformance case, with the 52 earlier outputs unchanged.
 - **Feature rename and YAML library switch (2026-12-24)** - the shared base feature that `google_cloud`, `amazon_web_services`, and `microsoft_azure` switch on is now named `cloud_storage` (it was `cloud_runtime`), and the YAML library is now `serde_yaml_ng` 0.10.0 instead of the unmaintained `serde_yaml` 0.9. The 79 conformance files are byte-identical before and after, and 8 new tests prove the safe-parsing limits still hold (55 tests in the default build, 66 with every feature). The emulator tests were not re-run for this change.
 - **Google write tests (2026-12-24)** - the Google adapter's real write now runs against Google's own storage-testbench (1 new test, 58 in all with every feature; 47 in the default build; 8 of 8 checks, with the limits listed above, run through a test relay); no defect found, no source change; real Google NOT RUN.
 - **Emulator tests (2026-12-23)** - the three cloud adapters now run against Moto, fake-gcs-server, and Azurite (3 new tests, 57 in all at that time with every feature; 47 in the default build); one defect fixed (the Google adapter now honours `STORAGE_EMULATOR_HOST`); the Google adapter's own write and the Azure dfs endpoint remain untested; real-cloud tests NOT RUN.
@@ -142,13 +143,13 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 | Document | What it holds |
 |---|---|
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
-| [Specification](docs/2_Specification_v1.txt) | the full product requirements |
-| [Pseudocode](docs/3_Pseudocode_v2.txt) | every algorithm, written in English Readable Code |
-| [Architecture](docs/4_Architecture_v2.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v6.txt) | what was measured and decided, risks, and gate checklist |
-| [Completion](docs/6_Completion_v6.txt) | the honest status report, with what is not built |
-| [Demonstration](docs/7_Demonstration_v5.txt) | the scenarios that were really run, and those not run |
-| [Announcing paper](paper/canonical_transform_atlas_paper_v5.txt) | the scientific paper that announces version 0.1.0 with its optional cloud storage adapters and their emulator tests, with measurements and limits |
+| [Specification](docs/2_Specification_v3.txt) | the full product requirements |
+| [Pseudocode](docs/3_Pseudocode_v3.txt) | every algorithm, written in English Readable Code |
+| [Architecture](docs/4_Architecture_v4.txt) | the Rust design and the platform adapters |
+| [Refinement](docs/5_Refinement_v8.txt) | what was measured and decided, risks, and gate checklist |
+| [Completion](docs/6_Completion_v8.txt) | the honest status report, with what is not built |
+| [Demonstration](docs/7_Demonstration_v6.txt) | the scenarios that were really run, and those not run |
+| [Announcing paper](paper/canonical_transform_atlas_paper_v7.txt) | the scientific paper that announces version 0.1.0 with its optional cloud storage adapters and their emulator tests, with measurements and limits |
 
 ## How it is built
 
