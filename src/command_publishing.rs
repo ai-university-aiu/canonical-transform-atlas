@@ -1,7 +1,7 @@
 // Import the atlas helpers - Purpose: Build small result documents
 use crate::atlas_model::{atlas_model_report, ATLAS_MODALITIES, ATLAS_SCHEMA_VERSION};
 // Import the bundle compiler - Purpose: Run compile_atlas
-use crate::bundle_compilation::bundle_compilation_compile_bundle;
+use crate::bundle_compilation::{bundle_compilation_check_size, bundle_compilation_compile_bundle};
 // Import the command-line helpers - Purpose: Read options
 use crate::command_line::{command_line_option, command_line_required, CommandArguments};
 // Import the shared execution helpers - Purpose: Load atlases and build outcomes
@@ -97,8 +97,12 @@ fn command_publishing_compile_atlas(arguments: &CommandArguments) -> AtlasResult
         // Match findings - Purpose: Print them as a failing report and write nothing
         Err(findings) => return Ok(Outcome { entries_read: atlas.entries.len(), notices, ..command_execution_outcome(report_rendering_render(&atlas_model_report(findings, false, false), &command_execution_format(arguments))?, 1) }),
     };
+    // Render the bundle text - Purpose: Know its size before writing
+    let text = report_rendering_canonical_json(&bundle);
+    // Refuse a bundle that the reader would refuse - Purpose: Never write a bundle that cannot be loaded again
+    bundle_compilation_check_size(text.len() as u64, target)?;
     // Write the bundle through the adapter - Purpose: Store it
-    location_resolution_choose_storage(target)?.write_file(target, report_rendering_canonical_json(&bundle).as_bytes())?;
+    location_resolution_choose_storage(target)?.write_file(target, text.as_bytes())?;
     // Build the result document - Purpose: Report the hash
     let document = json!({"schema_version": ATLAS_SCHEMA_VERSION, "bundle_location": target, "bundle_hash": bundle["bundle_hash"], "entry_count": atlas.entries.len()});
     // Return the outcome to the calling function - Purpose: Finish the command

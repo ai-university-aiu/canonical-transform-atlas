@@ -1,5 +1,9 @@
 // Compile this file only when a cloud feature is on - Purpose: Keep default test runs free of the cloud crates
 #![cfg(feature = "cloud_storage")]
+// Import the atlas loader and the bundle limit - Purpose: Test the bundle size check through a cloud location
+use canonical_transform_atlas::atlas_loading::atlas_loading_load_atlas;
+// Import the bundle limit - Purpose: Pin the number the cloud path must apply
+use canonical_transform_atlas::bundle_compilation::MAXIMUM_BUNDLE_BYTES;
 // Import the cloud adapter and error mapper - Purpose: Test the adapter against a hand-written fake store
 use canonical_transform_atlas::cloud_storage_adapter::cloud_storage_adapter_new;
 // Import the error helpers - Purpose: Check exit codes and kinds
@@ -211,4 +215,36 @@ fn an_oversized_object_is_refused_before_it_is_downloaded() {
     assert_eq!(error_model_exit_code(&failure), 2);
     // Assert no content request was made - Purpose: Prove the body was never fetched
     assert!(calls.lock().unwrap().iter().all(|call| !call.starts_with("get:")));
+}
+
+// Mark the next function as a test - Purpose: Let the test harness discover and run it
+#[test]
+// Define a test called an_oversized_bundle_in_the_cloud_is_refused_with_the_bundle_limit_before_it_is_downloaded - Purpose: Prove the bundle limit applies to cloud locations after a size request and before any content request
+fn an_oversized_bundle_in_the_cloud_is_refused_with_the_bundle_limit_before_it_is_downloaded() {
+    // Build an adapter that claims an object one byte over the bundle limit - Purpose: Simulate it without allocating it
+    let (adapter, calls) = adapter_with("gs://bucket/atlas", Some(MAXIMUM_BUNDLE_BYTES + 1), None);
+    // Store a small object - Purpose: Give the fake something to find
+    adapter.write_file("gs://bucket/atlas/bundle.json", b"{}").unwrap();
+    // Load it as an atlas - Purpose: Get the refusal
+    let failure = atlas_loading_load_atlas(adapter.as_ref(), "gs://bucket/atlas/bundle.json").unwrap_err();
+    // Assert the category, exit code, and message with both numbers - Purpose: Prove the bundle wording, not the general storage wording
+    assert_eq!((error_model_exit_code(&failure), failure.code.as_str(), failure.message.as_str()), (2, "schema_violation", "The bundle is refused because it is 16777217 bytes, which is larger than the bundle size limit of 16777216 bytes."));
+    // Assert the location is named - Purpose: Prove the report
+    assert_eq!(failure.location, "gs://bucket/atlas/bundle.json");
+    // Assert no content request was made - Purpose: Prove the body was never fetched
+    assert!(calls.lock().unwrap().iter().all(|call| !call.starts_with("get:")), "{:?}", calls.lock().unwrap());
+}
+
+// Mark the next function as a test - Purpose: Let the test harness discover and run it
+#[test]
+// Define a test called a_cloud_bundle_exactly_at_the_limit_passes_the_size_check_and_is_read - Purpose: Prove the boundary through the cloud path, so the next failure is the ordinary parse failure and not the size refusal
+fn a_cloud_bundle_exactly_at_the_limit_passes_the_size_check_and_is_read() {
+    // Build an adapter that claims an object exactly at the limit - Purpose: Sit on the boundary
+    let (adapter, calls) = adapter_with("gs://bucket/atlas", Some(MAXIMUM_BUNDLE_BYTES), None);
+    // Store a valid bundle - Purpose: Give the fake a real document
+    adapter.write_file("gs://bucket/atlas/bundle.json", &std::fs::read("tests/conformance/starter_atlas_bundle.json").unwrap()).unwrap();
+    // Load it as an atlas - Purpose: Prove acceptance
+    assert_eq!(atlas_loading_load_atlas(adapter.as_ref(), "gs://bucket/atlas/bundle.json").unwrap().entries.len(), 20);
+    // Assert the content was requested - Purpose: Prove the download happened after the size check
+    assert!(calls.lock().unwrap().iter().any(|call| call.starts_with("get:")));
 }

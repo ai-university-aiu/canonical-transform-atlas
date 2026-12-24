@@ -13,6 +13,20 @@ use sha2::{Digest, Sha256};
 // Import the JSON value type and macro - Purpose: Build the bundle document
 use serde_json::{json, Value};
 
+// Define a constant called MAXIMUM_BUNDLE_BYTES, 16 mebibytes - Purpose: Refuse an oversized single-file atlas before it is parsed, because a bundle holds many entries and may exceed the 1 mebibyte source file limit but never needs the 64 mebibyte storage limit
+pub const MAXIMUM_BUNDLE_BYTES: u64 = 16_777_216;
+
+// Define a function called bundle_compilation_check_size taking a size and a location - Purpose: Refuse a bundle larger than the limit with a schema error that names the size found, the limit, and the location
+pub fn bundle_compilation_check_size(found: u64, location: &str) -> AtlasResult<()> {
+    // Conditional block: If the size is greater than the limit, then perform the following actions - Purpose: Stop before any parsing, hashing, or download
+    if found > MAXIMUM_BUNDLE_BYTES {
+        // Return a schema error to the calling function - Purpose: Use the same category and exit code as the other bundle refusals
+        return Err(error_model_schema(location, &format!("The bundle is refused because it is {} bytes, which is larger than the bundle size limit of {} bytes.", found, MAXIMUM_BUNDLE_BYTES)));
+    }
+    // Return success to the calling function - Purpose: Let the caller go on
+    Ok(())
+}
+
 // Define a function called bundle_compilation_hash taking a document without its hash - Purpose: Compute the SHA-256 hash of the canonical text
 pub fn bundle_compilation_hash(document: &Value) -> String {
     // Create a hasher over the canonical JSON text - Purpose: Hash a form that does not depend on key order
@@ -46,6 +60,8 @@ pub fn bundle_compilation_compile_bundle(atlas: &Atlas) -> Result<Value, Vec<Fin
 
 // Define a function called bundle_compilation_parse_bundle taking bytes and a location - Purpose: Read a bundle, check its hash, and return the atlas inside
 pub fn bundle_compilation_parse_bundle(bytes: &[u8], location: &str) -> AtlasResult<Atlas> {
+    // Check the size first - Purpose: Make an oversized bundle cost almost nothing to refuse, before the repeated key check, the parse, and the hash
+    bundle_compilation_check_size(bytes.len() as u64, location)?;
     // Conditional block: If any object at any level repeats a key, then perform the following actions - Purpose: Refuse a bundle in which the last value would silently win
     if let Some(repeat) = repeated_json_key_checking_find(bytes) {
         // Return a schema error to the calling function - Purpose: Name the repeated key and its position, with the same category as other malformed bundles

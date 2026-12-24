@@ -1,7 +1,7 @@
 // Import the atlas types - Purpose: Build the in-memory atlas
 use crate::atlas_model::{Atlas, AtlasEntry, AtlasManifest, ChecklistTemplate};
 // Import the bundle reader - Purpose: Load single-file atlases
-use crate::bundle_compilation::bundle_compilation_parse_bundle;
+use crate::bundle_compilation::{bundle_compilation_check_size, bundle_compilation_parse_bundle};
 // Import the error helpers - Purpose: Report unreadable or hostile atlases
 use crate::error_model::{error_model_schema, error_model_storage, AtlasResult};
 // Import the safe parser and size limit - Purpose: Parse untrusted files within limits
@@ -95,6 +95,8 @@ fn atlas_loading_load_folder_items(storage: &dyn StorageAdapter, location: &str,
 pub fn atlas_loading_load_atlas(storage: &dyn StorageAdapter, location: &str) -> AtlasResult<Atlas> {
     // Conditional block: If the location is an existing JSON file, then perform the following actions - Purpose: Load a bundle in one read
     if location.ends_with(".json") && storage.file_exists(location) {
+        // Ask the storage for the bundle size and apply the bundle limit - Purpose: Refuse an oversized bundle before downloading it, which matters for cloud locations
+        bundle_compilation_check_size(storage.file_size(location)?, location)?;
         // Return the atlas inside the bundle to the calling function - Purpose: Support single-file atlases
         return bundle_compilation_parse_bundle(&storage.read_file(location)?, location);
     }

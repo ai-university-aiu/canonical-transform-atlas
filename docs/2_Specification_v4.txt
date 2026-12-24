@@ -1,0 +1,424 @@
+2_Specification_v4.txt
+Repository: canonical-transform-atlas - Version 4 - 2026-12-24
+
+PURPOSE OF THIS DOCUMENT
+
+This Specification turns the concept in the Definition into testable product requirements, and so it also serves as the Product Requirements Document of Canonical Transform Atlas.
+
+Every requirement below has a stable label made of whole words, a priority, a principle or concept it traces to, and an acceptance criterion.
+
+WORDS TO KNOW
+
+• Atlas - the catalog of approved preprocessing patterns, held as a folder of text files.
+
+• Atlas entry - one pattern in the atlas, with its owner, its canonical code reference, its known skew risks, and its review questions.
+
+• Modality - the kind of data a pattern handles: tabular, text, audio, image, or video.
+
+• Skew - a mismatch between how data is prepared in training and how it is prepared in serving.
+
+• Manifest - a file in which a project lists its pipelines and the patterns they use.
+
+• Lifecycle status - whether an entry is approved, deprecated, or unapproved.
+
+• Waiver - a written, time-limited permission to keep using a pattern that would otherwise be flagged.
+
+• Exit code - the small number a command-line program hands back to say how it ended, where zero means success, and a command-line interface (CLI) is a program driven by typed commands.
+
+• JavaScript Object Notation (JSON) - a plain-text format for structured data, and a JSON schema is a machine-checkable description of what a JSON file must contain.
+
+• Static Analysis Results Interchange Format (SARIF) - an open format for findings that code-review systems can display.
+
+• DOT - an open text format for drawing graphs, which many tools can turn into pictures.
+
+• Representational State Transfer (REST) interface - a standard way for programs to call a service over the web.
+
+• MoSCoW priorities - Must have means required, Should have means important, Could have means welcome, and Won't have this time means deliberately postponed.
+
+• Adapter - a thin piece of code that translates between the tool's stable interface and one platform's services.
+
+SCOPE OF THE FIRST RELEASE
+
+• The first release, version 0.1.0, includes every requirement marked Must have or Should have, while Portable Document Format study guides and signing of atlas bundles are postponed to later releases.
+
+DATA MODEL: THE ATLAS ENTRY
+
+• An atlas entry is one file in the atlas, written in YAML Ain't Markup Language (YAML), a human-friendly text format for structured data, or in Markdown with a YAML header.
+
+• pattern_identifier - text, required, lowercase snake_case words, unique across the atlas, never reused after withdrawal.
+
+• name - text, required, the human title of the pattern.
+
+• modality - text, required, one of tabular, text, audio, image, or video.
+
+• summary - text, required, two or three plain sentences saying what the pattern does.
+
+• aliases - list of text, optional, other names people use for the same pattern, used by matching.
+
+• problem_tags - list of text, required, snake_case words such as missing_values that name the problems the pattern solves.
+
+• owner_team - text, required, a team name that must exist in the atlas manifest.
+
+• lifecycle_status - text, required, one of approved, deprecated, or unapproved.
+
+• replacement_pattern_identifier - text, optional, required when the status is deprecated and a successor exists.
+
+• deprecated_on - date, required when the status is deprecated.
+
+• canonical_implementation_reference - an object with repository_location, version_tag, and commit_hash, all required, naming the exact code.
+
+• implementation_test_command - text, optional, the command that runs the unit tests of the canonical code.
+
+• known_skew_risks - list of objects, each with risk_identifier, description, severity (low, medium, or high), and detection_hint.
+
+• recommended_tool - text, required, the tool or asset the pattern recommends, such as a frozen vocabulary asset or a named library function.
+
+• review_questions - list of text, required, at least one question a reviewer should ask.
+
+• last_verified_on - date, required, the last day the canonical reference was verified.
+
+DATA MODEL: THE ATLAS MANIFEST AND TEMPLATES
+
+• atlas_manifest - a file named atlas.yaml with atlas_name, atlas_version, schema_version, teams, and verification_maximum_age_days.
+
+• team - an object with team_name, description, and contact_channel, so that ownership can be mapped to a real group of people.
+
+• checklist_template - an object with template_identifier, target_audience (reviewer, student, or machine_learning_engineer), title, and items.
+
+• checklist_template_item - an object with item_identifier, text, severity (required or recommended), and applies_to_modalities, where an empty list means all modalities.
+
+• atlas_bundle - one JSON file holding the whole atlas plus a bundle_hash, so that a service or a library can load the atlas in one read.
+
+DATA MODEL: THE PROJECT MANIFEST
+
+• project_manifest - a YAML or JSON file with project_name, owner_team, pipelines, and waivers.
+
+• pipeline - an object with pipeline_name, modality, and transforms.
+
+• transform_reference - an object with transform_name, pattern_identifier, version_tag, and description.
+
+• waiver - an object with pattern_identifier, rule_identifier, pipeline_name, owner, reason, created_on, and expires_on, all required.
+
+COMMANDS: SHARED RULES
+
+• The program is named canonical_transform_atlas and every command is a lowercase snake_case word or words.
+
+• Every command accepts the shared options atlas_location, output_format, output_location, as_of_date, and quiet, and flag names are written with two hyphens followed by snake_case words.
+
+• atlas_location accepts a local path, a gs:// address, an s3:// address, or an abfss:// address, and may name a folder or an atlas bundle file.
+
+• output_location accepts the same four forms and defaults to standard output.
+
+• as_of_date fixes the date used for every date comparison so that a run can be repeated exactly, and it defaults to the current date.
+
+• Exit code 0 means success with no findings, exit code 1 means the command ran and found problems, exit code 2 means a usage, configuration, or schema error, exit code 3 means a storage or platform error, and exit code 4 means an internal error.
+
+• Every error is also written as an error_envelope JSON document when output_format is json.
+
+COMMAND: search
+
+• Inputs: the options modality, problem, text, limit, and include_deprecated, none of which is required.
+
+• Output: a search_result document with the fields query, results, and result_count, where each result has pattern_identifier, name, modality, lifecycle_status, owner_team, relevance_score, matched_fields, summary, recommended_tool, and known_skew_risk_count.
+
+• Behavior: the modality and problem options filter exactly, the text option ranks by relevance, and deprecated entries are hidden unless include_deprecated is set.
+
+• Exit codes: 0 for a successful search even when nothing matches, 2 for a bad option, 3 for an unreadable atlas.
+
+COMMAND: match
+
+• Inputs: description_text or description_file, and the options limit, match_threshold, and require_match.
+
+• Output: a match_result document with match_status (matched, ambiguous, or no_match), best_match, alternates, and explanation.
+
+• Behavior: it maps a described preprocessing setup to the closest entry and surfaces that entry's known skew risks and review questions.
+
+• Exit codes: 0 normally, 1 only when require_match is set and the status is no_match, 2 for a bad option, 3 for an unreadable atlas.
+
+COMMAND: show
+
+• Inputs and output: it takes a pattern_identifier and prints the full atlas entry with its owner team record, as JSON, text, Markdown, or HTML.
+
+• Exit codes: 0 when found, 1 when the identifier is unknown, 2 for a bad option, 3 for an unreadable atlas.
+
+COMMAND: checklist
+
+• Inputs: modalities (a comma-separated list) or manifest_location, plus target_audience and the output_format options json, markdown, html, and text.
+
+• Output: a checklist_document with title, target_audience, modalities, sections, and item_count.
+
+• Behavior: it compiles the checklist templates for the audience, then adds the review questions and skew risks of the relevant approved entries, and removes duplicate items.
+
+• Exit codes: 0 when written, 1 when a modality has no entries and strict is set, 2 for a bad option, 3 for an unreadable atlas.
+
+COMMAND: validate_references
+
+• Inputs: manifest_location, and the options strict and fail_on_warning.
+
+• Output: a validation_report with summary, findings, and verdict, and optionally a SARIF file when output_format is sarif.
+
+• Behavior: it checks that every referenced pattern exists, is approved, matches its modality, and is pinned to the canonical version, applying valid waivers.
+
+• Exit codes: 0 when the verdict is pass, 1 when any error remains (or any warning under strict), 2 for a bad manifest or option, 3 for an unreadable atlas.
+
+COMMAND: validate_atlas
+
+• Inputs and output: it reads atlas_location and prints a validation_report about the atlas itself, with rules such as entry_invalid, duplicate_pattern_identifier, unknown_owner_team, and replacement_missing.
+
+• Exit codes: 0 when clean, 1 when entries are invalid, 2 for a bad option, 3 for an unreadable atlas.
+
+COMMAND: verify_implementations
+
+• Inputs: the options pattern_identifier (optional, all entries when absent), run_tests, test_timeout_seconds, and workspace_location.
+
+• Output: a verification_report with one result per entry and a verdict.
+
+• Behavior: it resolves each canonical_implementation_reference to a commit, checks that the tag still points at the recorded commit_hash, and checks verification age.
+
+• Behavior: with run_tests it also runs the entry's implementation_test_command in the workspace and records passed, failed, or timed_out.
+
+• Exit codes: 0 when every reference resolves and every requested test passes, 1 otherwise, 2 for a bad option, 3 for a repository or storage error.
+
+COMMAND: ownership_map
+
+• Inputs and output: it reads atlas_location with the options team_name and modality and prints an ownership_map document, or a DOT graph when output_format is dot, linking each team to the entries it owns.
+
+• Exit codes: 0 on success, 2 for a bad option, 3 for an unreadable atlas.
+
+COMMAND: build_site
+
+• Inputs and output: it reads atlas_location and writes to site_location a static website of Markdown and HTML pages, one per entry, one per modality, one per team, and one search index file.
+
+• Exit codes: 0 on success, 2 for a bad option, 3 for a storage error.
+
+COMMAND: compile_atlas
+
+• Inputs and output: it reads atlas_location and writes an atlas_bundle JSON file with its bundle_hash to bundle_location, only after validate_atlas would report no errors.
+
+• Exit codes: 0 on success, 1 when the atlas has errors, 2 for a bad option, 3 for a storage error.
+
+COMMAND: serve
+
+• Inputs: atlas_location, listen_address, and token_secret_reference.
+
+• Output: a running read-only REST interface described in a later heading of this document.
+
+• Exit codes: 0 on a clean shutdown, 2 for a bad option, 3 when the atlas or secret cannot be read.
+
+COMMAND: schemas
+
+• Inputs and output: given an optional schema_name, it prints the published JSON schema for the named format, or the list of schema names when none is given.
+
+• Exit codes: 0 on success, 2 for an unknown schema name.
+
+OUTPUT FORMATS AND OPEN FORMATS
+
+• JSON is the default for every command and every document has a schema_version field.
+
+• DOT is offered for ownership_map and for the pattern replacement graph.
+
+• SARIF is offered for validate_references, validate_atlas, and verify_implementations, with one rule per rule_identifier and a clear message and fix suggestion.
+
+• Markdown and HTML are offered for checklist, show, and build_site, and HTML output escapes all atlas text so that it cannot inject scripts.
+
+RULE IDENTIFIERS FOR FINDINGS
+
+• reference_missing - error - the manifest names a pattern that the atlas does not contain.
+
+• reference_unapproved - error - the pattern exists but its lifecycle_status is unapproved.
+
+• reference_deprecated - error - the pattern is deprecated, and the finding names the replacement when one exists.
+
+• reference_version_mismatch - warning, or error under strict - the pinned version_tag differs from the canonical version_tag.
+
+• reference_modality_mismatch - error - the pipeline modality differs from the entry modality.
+
+• waiver_expired - error - a waiver is past its expires_on date, so the original finding is restored.
+
+• waiver_invalid - error - a waiver lacks an owner, a reason, or a valid expiry.
+
+• implementation_unresolvable - error - the repository location or tag cannot be resolved.
+
+• implementation_tag_moved - error - the tag now points at a different commit than the recorded commit_hash.
+
+• implementation_tests_failed - error - the test command failed or timed out.
+
+• entry_verification_stale - warning - last_verified_on is older than the verification_maximum_age_days.
+
+WAIVER RULES
+
+• A waiver may suppress only reference_deprecated, reference_unapproved, and reference_version_mismatch findings, and never reference_missing.
+
+• A waiver must name an owner, give a reason of at least one sentence, and set an expires_on date that is after created_on.
+
+• A waiver may not last longer than the maximum waiver length, which defaults to ninety days and can be lowered, or raised only by a change to the atlas manifest that the Owner approves.
+
+• An expired waiver is void, the finding returns as an error, and the report lists the expired waiver so the owner can renew or remove it.
+
+• A waived finding still appears in the report, marked waived, with the waiver's owner and expiry, and it does not change the exit code.
+
+FUNCTIONAL REQUIREMENTS
+
+• requirement_atlas_loads_from_any_location - Must have - traces to Stand alone - the atlas loads identically from a local path, gs://, s3://, and abfss:// addresses.
+
+• requirement_search_filters_by_modality - Must have - traces to One approved answer per transformation - search returns only entries of the requested modality.
+
+• requirement_search_filters_by_problem - Must have - traces to One approved answer per transformation - search returns only entries whose problem_tags include the requested problem.
+
+• requirement_match_returns_closest_entry - Must have - traces to One approved answer per transformation - match returns the highest scoring entry for a description.
+
+• requirement_match_surfaces_skew_risks - Must have - traces to Every decision is explainable - match output lists the entry's known skew risks.
+
+• requirement_match_explains_score - Must have - traces to Every decision is explainable - match output lists each matched term, its field, and its weight.
+
+• requirement_match_reports_ambiguity - Should have - traces to Fail visibly, never silently - match says ambiguous when the second score is within the ambiguity margin of the first.
+
+• requirement_checklist_from_modalities - Must have - traces to One approved answer per transformation - a checklist is produced for any listed modalities.
+
+• requirement_checklist_from_manifest - Must have - traces to Every decision is explainable - a checklist is produced from the modalities present in a project manifest.
+
+• requirement_checklist_serves_each_audience - Must have - traces to the concept of review aids - reviewer, student, and machine_learning_engineer checklists differ in their templates.
+
+• requirement_references_must_exist - Must have - traces to Fail visibly, never silently - a missing pattern is always an error.
+
+• requirement_references_must_be_active - Must have - traces to One approved answer per transformation - deprecated and unapproved patterns are flagged.
+
+• requirement_deprecation_names_replacement - Should have - traces to Every decision is explainable - a deprecated finding names the replacement.
+
+• requirement_waivers_need_owner_and_expiry - Must have - traces to Fail visibly, never silently - waivers follow the waiver rules above.
+
+• requirement_implementation_reference_resolves - Must have - traces to the stale documentation guardrail - verify_implementations resolves every reference.
+
+• requirement_implementation_tests_run_on_request - Should have - traces to the stale documentation guardrail - tests run only when run_tests is given.
+
+• requirement_ownership_is_mapped - Must have - traces to One approved answer per transformation - every entry has an owner and ownership_map shows it.
+
+• requirement_static_site_is_built - Should have - traces to Open formats only - build_site writes pages that need no server.
+
+• requirement_schemas_are_published - Must have - traces to Open formats only - every document type has a published JSON schema.
+
+• requirement_rest_interface_is_read_only - Should have - traces to Stand alone - the service exposes the read commands and never changes the atlas.
+
+• requirement_exit_codes_are_stable - Must have - traces to Fail visibly, never silently - exit codes follow the shared rules above.
+
+NON-FUNCTIONAL REQUIREMENTS
+
+• requirement_same_answers_on_every_platform - Must have - traces to Same input, same answer - the conformance suite output is byte-identical on all four platform types, because output is sorted and carries no clock time unless include_generated_time is set.
+
+• requirement_no_cloud_account_needed - Must have - traces to the Portability Commandment - every command except those that name a cloud location works with no account.
+
+• requirement_equal_platform_support - Must have - traces to the Portability Commandment - Google Cloud Platform, Amazon Web Services, and Microsoft Azure have the same feature coverage.
+
+• requirement_no_vendor_sdk_in_core - Must have - traces to the Portability Commandment - the core library has no vendor Software Development Kit dependency.
+
+• requirement_locations_accept_all_forms - Must have - traces to the Portability Commandment - every location setting accepts local, gs://, s3://, and abfss:// forms.
+
+• requirement_performance_targets_are_met - Should have - traces to Stand alone - the planned targets in the Refinement hold on the reference machine.
+
+• requirement_read_only_toward_the_atlas - Must have - traces to the concept that the atlas changes only through reviewed edits - no command writes to the atlas location.
+
+• requirement_untrusted_input_is_safe - Must have - traces to Fail visibly, never silently - atlas, manifest, and description text are treated as untrusted.
+
+• requirement_library_conformance - Must have - traces to the Language Reach Commandment - a library claims a language only after passing the whole conformance suite.
+
+• requirement_whole_word_names - Must have - traces to the Whole-Word Commandment - every identifier is whole-word snake_case.
+
+• requirement_english_readable_code - Must have - traces to the English Readable Code Commandment - every Rust line has its comment with a Purpose clause.
+
+• requirement_independence_from_other_tools - Must have - traces to Stand alone - no shared library and no required companion tool.
+
+PORTABILITY REQUIREMENTS
+
+• The open source software path comes first, meaning every feature runs on an ordinary computer using only open tools and no cloud account.
+
+• Google Cloud Platform (GCP), Amazon Web Services (AWS), and Microsoft Azure are added through adapters and are never prerequisites.
+
+• Object storage is a local folder, Google Cloud Storage, Amazon Simple Storage Service (S3), or Azure Blob Storage, reached through the storage adapter.
+
+• Secrets are environment variables, Google Secret Manager, AWS Secrets Manager, or Azure Key Vault, reached through the platform adapter.
+
+• Continuous integration examples are shipped for GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines.
+
+• A compatibility matrix in the repository lists each platform against each feature, and a platform is listed as supported only after its tests pass there.
+
+• Inputs from tools other than TensorFlow, such as scikit-learn pipelines, dbt, Apache Spark, and Open Neural Network Exchange (ONNX) models, may be named as recommended_tool and as library references in entries.
+
+LANGUAGE REACH TIERS
+
+• The contract tier is available from any language on the first day: the command-line interface that reads and writes JSON, the published JSON schemas, and the REST interface.
+
+• The official library tier is thin libraries for Python (which comes first), Java, JavaScript or TypeScript, Go, and C Sharp on the .NET platform, each wrapping the command-line program and holding no decision logic.
+
+• The community library tier is libraries for other languages, supported by the published contract and the shared conformance suite.
+
+• The core language is Rust, and no second implementation of the logic exists in any language.
+
+THE REST INTERFACE
+
+• GET /v1/health returns the program version and atlas version, GET /v1/entries and GET /v1/entries/{pattern_identifier} return the search_result document and accepts the same filters as the search command.
+
+• POST /v1/match accepts a description and returns a match_result.
+
+• POST /v1/references/validate accepts a manifest and returns a validation_report.
+
+• GET /v1/ownership returns the ownership_map.
+
+• Every REST response is the same JSON document that the matching command prints, and every error is an error_envelope with a web status code that follows the error kind.
+
+FAILURE MODES AND GUARDRAILS
+
+• Stale documentation is guarded by verify_implementations and by the entry_verification_stale rule, and a continuous integration job is expected to run it on every change to the atlas.
+
+• An unreadable atlas location stops the command with exit code 3 and never produces a partial answer.
+
+• A malformed entry is reported by validate_atlas and is skipped by read commands only when allow_invalid_entries is set, and the skip is always reported.
+
+• A tag that moved is an error, because a moved tag means the canonical code changed without review.
+
+• A test command runs only when run_tests is given, only inside the chosen workspace, and only with a time limit, and the REST interface can never run test commands.
+
+• Oversized files, deeply nested YAML, and path names that climb out of the atlas folder are rejected with a schema error.
+
+• A single-file atlas bundle larger than 16,777,216 bytes (16 mebibytes) is rejected with a schema error (exit code 2) that names the size found, the limit in bytes, and the location, and no result is printed, and the rejection happens before the bundle is checked for repeated keys, parsed, or hashed, so that an oversized bundle costs almost nothing to refuse.
+
+◦ The limit is inclusive, so a bundle of exactly 16,777,216 bytes is accepted and a bundle of 16,777,217 bytes is refused.
+
+◦ For a bundle at a cloud location the size is asked of the cloud service first, with a request that does not download the content, so an oversized bundle is refused without being downloaded.
+
+◦ This limit is separate from the limit of 1,048,576 bytes on each atlas source file and from the limit of 67,108,864 bytes on any file read from storage, and neither of those two limits changed.
+
+◦ The compile_atlas command applies the same limit to the bundle it is about to write, and it writes nothing and exits with code 2 when the bundle would be larger, so the tool never writes a bundle that it would then refuse to read.
+
+◦ The tool has no limit on the number of entries in an atlas, and the size limit is the only bound on how many entries one bundle can hold.
+
+• A YAML document, or a JSON document, in which one mapping or object repeats the same key is rejected with a schema error that names the key, at every nesting level, including mappings inside lists, because silently keeping only the last value could hide a real mistake or a tampering attempt in a catalog entry, a manifest, a waiver, or a compiled atlas bundle, and the rejection happens before any result is produced.
+
+◦ This covers the single-file atlas bundle too, whether it is read from a local file or from a cloud location, and for JSON the refusal names the key and gives the line and column where the second use of the key was found.
+
+◦ In JSON, two keys are equal when they are equal after their escape sequences are decoded, so a key written plainly and the same key written with a Unicode escape are one key, and an object nested inside another object or inside a list has its own key set.
+
+◦ A document that is not valid JSON is not judged by this rule, and keeps the error message it always had.
+
+◦ Keys are equal when they are equal as parsed scalars, so a plain 1 and a quoted "1" are different keys, while the same key in two different mappings is allowed.
+
+ACCEPTANCE CRITERIA
+
+• Every Must have requirement has at least one conformance test with a fixed input and expected output, listed in the Refinement.
+
+• The success criteria in the Definition are measured by named checks in the Demonstration.
+
+• A run on each of the four platform types passes the same conformance suite with identical output bytes.
+
+OPEN QUESTIONS
+
+• Open question: the best default for match_threshold, owned by the Owner, to be settled before the Refinement is finished by running the planned conformance descriptions.
+
+SPECIFICATION CHANGE LOG
+
+• 2026-12-23: This is the first version of the Specification.
+
+• 2026-12-24: This is the second version of the Specification, and it supersedes the first version. It adds the rule that a mapping which repeats a key is rejected, and changes nothing else.
+
+• 2026-12-24: This is the third version of the Specification, and it supersedes the second version. It extends the rule that a repeated key is rejected to the single-file atlas bundle and states that JSON refusals give a line and a column, and it changes nothing else.
+
+• 2026-12-24: This is the fourth version of the Specification, and it supersedes the third version. It adds the size limit of 16,777,216 bytes for a single-file atlas bundle, applied before any parsing and, for a cloud location, before any download, and applied by compile_atlas to the bundle it would write, and it changes nothing else.

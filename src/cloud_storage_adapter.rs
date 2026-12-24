@@ -79,6 +79,14 @@ impl StorageAdapter for CloudStorage {
         Ok(bytes.to_vec())
     }
 
+    // Define the size operation - Purpose: Ask the store for the object size alone, so an oversized bundle is refused without being downloaded
+    fn file_size(&self, location: &str) -> AtlasResult<u64> {
+        // Translate the location - Purpose: Get the object path
+        let path = self.object_path(location)?;
+        // Ask for the metadata only and return the size to the calling function - Purpose: Never fetch the body
+        self.runtime.block_on(self.store.head(&path)).map(|metadata| metadata.size).map_err(|failure| cloud_storage_adapter_map_error(location, &failure))
+    }
+
     // Define the list operation - Purpose: List objects under a prefix in sorted order
     fn list_files(&self, location: &str) -> AtlasResult<Vec<String>> {
         // Translate the location - Purpose: Get the prefix path
