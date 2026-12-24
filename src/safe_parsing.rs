@@ -1,5 +1,7 @@
 // Import the deserialization trait and the YAML value type - Purpose: Parse any structure from untrusted text safely
 use crate::error_model::{error_model_schema, AtlasError, AtlasResult};
+// Import the repeated key check - Purpose: Refuse documents in which a mapping repeats a key
+use crate::repeated_key_checking::repeated_key_checking_find;
 // Import the owned deserialization trait - Purpose: Let callers choose the structure to read
 use serde::de::DeserializeOwned;
 
@@ -62,6 +64,11 @@ pub fn safe_parsing_parse_yaml<T: DeserializeOwned>(bytes: &[u8], location: &str
     if safe_parsing_has_alias(text) {
         // Return a schema error to the calling function - Purpose: Name the forbidden feature
         return Err(error_model_schema(location, "YAML anchors and aliases are not allowed."));
+    }
+    // Conditional block: If any mapping at any level repeats a key, then perform the following actions - Purpose: Refuse the document with one stable message that does not depend on the library's own wording
+    if let Some(repeat) = repeated_key_checking_find(text) {
+        // Return a schema error to the calling function - Purpose: Name the repeated key and its position, with the same category as other malformed files
+        return Err(error_model_schema(location, &format!("The file is refused because a mapping repeats a key - {}", repeat)));
     }
     // Parse the text into a generic value - Purpose: Check the nesting depth before building the final structure
     let value: serde_yaml_ng::Value = serde_yaml_ng::from_str(text).map_err(|failure| error_model_schema(location, &format!("The file is not valid YAML: {}", failure)))?;

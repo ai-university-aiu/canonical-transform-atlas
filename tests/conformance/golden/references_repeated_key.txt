@@ -1,0 +1,11 @@
+{
+  "error": {
+    "details": {},
+    "error_code": "schema_violation",
+    "error_kind": "schema_error",
+    "location": "tests/conformance/manifests/repeated_key.yaml",
+    "message": "The file is refused because a mapping repeats a key - repeated key: owner_team",
+    "remediation": "Correct the named file so that it follows the published schema."
+  },
+  "schema_version": "1.0.0"
+}

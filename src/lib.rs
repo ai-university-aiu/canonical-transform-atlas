@@ -52,6 +52,8 @@ pub mod ownership_mapping;
 pub mod pattern_matching;
 // Declare the module of repository adapters - Purpose: Resolve Git tags
 pub mod repository_adapter;
+// Declare the module of the repeated key check - Purpose: Refuse repeated mapping keys in YAML
+pub mod repeated_key_checking;
 // Declare the module of report rendering - Purpose: Print documents in every format
 pub mod report_rendering;
 // Declare the module of safe parsing - Purpose: Parse untrusted files within limits
