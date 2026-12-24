@@ -73,6 +73,8 @@ EMULATOR_TESTS=1 cargo test --all-features --test emulator_storage -- --nocaptur
 
 Each platform runs seven checks: byte round trip, write, exists, sorted listing, missing object (exit code 3), oversized object refused without download, and the real program matching local results. Containers are named `canonical_transform_atlas_emulator_<process number>` and deleted afterwards. The adapters are pointed at the emulators only through each platform's standard variables: `AWS_ENDPOINT`, `AWS_ALLOW_HTTP`, dummy `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` for Amazon; `AZURE_STORAGE_USE_EMULATOR=true` and `AZURITE_BLOB_STORAGE_URL` for Azure (its public development account `devstoreaccount1`); and `STORAGE_EMULATOR_HOST` for Google, which the Google adapter now honours (a defect the emulator tests found and fixed).
 
+**Safety note for `STORAGE_EMULATOR_HOST`:** this setting is for local test emulators only. When it is set, the Google adapter skips the real credential search, sends an empty credential and allows plain http to whatever address it names. Never set it in production, in a shared environment, or with real data, and point it only at a local address such as `127.0.0.1`. When it is absent or blank, nothing changes.
+
 Limits, stated plainly: an emulator is an imitation and not the real service. fake-gcs-server does not implement the upload request the Google adapter sends, so the Google adapter's write is tested against the second Google emulator, storage-testbench, described next. Azurite offers the blob endpoint only, so the dfs endpoint that real `abfss://` addresses name is untested. Real credentials, permissions, latency, and throttling are untested everywhere.
 
 #### The Google write path against storage-testbench
