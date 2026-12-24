@@ -1,5 +1,5 @@
 // Compile this file only when a cloud feature is on - Purpose: Keep default test runs free of the cloud crates
-#![cfg(feature = "cloud_runtime")]
+#![cfg(feature = "cloud_storage")]
 // Import the cloud adapter and error mapper - Purpose: Test the adapter against a hand-written fake store
 use canonical_transform_atlas::cloud_storage_adapter::cloud_storage_adapter_new;
 // Import the error helpers - Purpose: Check exit codes and kinds

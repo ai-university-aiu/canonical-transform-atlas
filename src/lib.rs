@@ -25,7 +25,7 @@ pub mod date_arithmetic;
 // Declare the module of deprecation tracking - Purpose: Check manifests against the atlas
 pub mod deprecation_tracking;
 // Compile the shared cloud adapter only with a cloud feature - Purpose: Keep the default build free of cloud crates
-#[cfg(feature = "cloud_runtime")]
+#[cfg(feature = "cloud_storage")]
 // Declare the module of the shared cloud adapter - Purpose: Translate locations for every cloud
 pub mod cloud_storage_adapter;
 // Declare the module of the error model - Purpose: Share one error type and exit code rules

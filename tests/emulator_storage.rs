@@ -1,5 +1,5 @@
 // Compile this file only when a cloud feature is on - Purpose: Keep default test runs free of the cloud crates
-#![cfg(feature = "cloud_runtime")]
+#![cfg(feature = "cloud_storage")]
 // Declare the shared helper module - Purpose: Reuse container setup, cleanup, and the byte-counting relay
 mod emulator_support;
 // Import the helpers - Purpose: Use them in every check

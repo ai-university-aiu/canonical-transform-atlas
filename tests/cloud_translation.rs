@@ -1,5 +1,5 @@
 // Compile this file only when a cloud feature is on - Purpose: Keep default test runs free of the cloud crates
-#![cfg(feature = "cloud_runtime")]
+#![cfg(feature = "cloud_storage")]
 // Import the atlas loader - Purpose: Load the same atlas through local and simulated cloud storage
 use canonical_transform_atlas::atlas_loading::atlas_loading_load_atlas;
 // Import the cloud adapter and location parser - Purpose: Build adapters around a simulated store
