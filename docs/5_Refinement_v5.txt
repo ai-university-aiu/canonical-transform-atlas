@@ -1,0 +1,448 @@
+5_Refinement_v5.txt
+Repository: canonical-transform-atlas - Version 5 - 2026-12-24
+
+PURPOSE OF THIS DOCUMENT
+
+This Refinement records what was measured and decided while Canonical Transform Atlas version 0.1.0 was built and tested.
+
+It replaces the fourth version of the Refinement, which now lives in the archive folder with the earlier versions, and it adds the decisions and findings of the tests that run the Google adapter's real write against a second free open source Google emulator, storage-testbench.
+
+The crate version stays 0.1.0, and the reason is given in the section on the cloud storage adapters below.
+
+Everything below reports a result that was actually run on one Linux machine, and anything not run is said to be not run.
+
+No cloud account was used, no real cloud was contacted, and no real credential was used or looked for, and the only network endpoints used were four emulators on this computer.
+
+WORDS TO KNOW
+
+• Test-driven development (TDD) - writing an automated check first, then just enough code to pass it, then tidying.
+
+• Chicago school - a style of test-driven development that uses real collaborators and checks the resulting answers.
+
+• London school - a style of test-driven development that replaces collaborators with hand-written fakes and checks the calls made to them.
+
+• Conformance suite - a fixed set of example inputs and expected outputs that every implementation must match exactly.
+
+• Golden file - a saved expected output that a test compares byte for byte.
+
+• Fixture - a saved sample input, such as a small atlas or manifest, used by tests.
+
+• Property test - a test that checks a rule over many randomly generated inputs, here using the proptest library.
+
+• Atlas - the catalog of approved preprocessing patterns, held as a folder of text files.
+
+• Manifest - a file in which a project lists its pipelines and the patterns they use.
+
+• Waiver - a written, time-limited permission to keep using a pattern that would otherwise be flagged.
+
+• Skew - a mismatch between how data is prepared in training and in serving.
+
+• JavaScript Object Notation (JSON) - a plain-text format for structured data.
+
+• YAML Ain't Markup Language (YAML) - the human-friendly text format in which atlas files are written.
+
+• Static Analysis Results Interchange Format (SARIF) - an open format for findings that code-review systems can display.
+
+• Secure Hash Algorithm 256-bit (SHA-256) - a function that turns any content into a fixed fingerprint, used here for the bundle hash.
+
+• Software Development Kit (SDK) - the code library a cloud vendor supplies for using its services.
+
+• English Readable Code (ERC) - the rule that every Rust line carries a plain-English comment above it with a Purpose clause.
+
+• Continuous integration - an automatic check that runs every time someone proposes a change to shared code.
+
+WHAT WAS BUILT AND HOW IT WAS TESTED
+
+• The crate canonical_transform_atlas holds one library and one program, with 33 source files of Rust in the default build, and no vendor SDK in the core.
+
+• Four outside libraries are used by the core: serde and serde_json for data, serde_yaml for YAML, and sha2 for SHA-256, all under permissive licenses.
+
+• Four more are used only by tests: jsonschema to check outputs against the published schemas, proptest for property tests, tempfile for temporary folders, and async-trait, which is needed only to write the hand-made fake cloud store.
+
+• Two more, hmac and base64, are used only by the emulator tests.
+
+• Three more are used only when a cloud feature is switched on: object_store (the open source object storage crate, Apache-2.0 license), tokio (a small runtime that runs the asynchronous calls), and futures (to collect listings), and the default build compiles none of them, which was checked by comparing the cargo tree of normal dependencies before and after, 35 lines both times.
+
+• The test suite has 47 tests in nine files in the default build, all passing, and 58 tests in ten files with all features switched on, all passing, and 4 of those 58 are the emulator tests, which skip with a printed note unless EMULATOR_TESTS is 1.
+
+◦ Chicago style: 11 tests in core_logic, 5 property tests in properties, 5 conformance and schema tests in conformance_replay, and 5 whole-program tests in system_behaviour.
+
+◦ London style: 12 tests in boundaries that use hand-written fakes for storage, the repository adapter, the process runner, and the log sink, and 5 tests in cloud_recording, which exist only with a cloud feature and use a hand-written fake object store that records every requested path.
+
+◦ Chicago style for the cloud: 4 location parsing tests in cloud_locations, which run in every build, and 2 translation tests in cloud_translation, which use object_store's in-memory store as a simulated bucket and exist only with a cloud feature.
+
+◦ Real Git: 5 tests in git_verification that build real temporary repositories, move tags, run failing and never-ending test commands, and run verify_implementations end to end.
+
+• The conformance suite lives in tests/conformance and holds 52 command cases with 52 golden output files, 11 manifests, one broken atlas with planted defects, a committed atlas bundle, and 20 plain-language descriptions with their expected entries.
+
+• Every case is replayed in process and compared byte for byte, run twice to prove repeatability, and every JSON golden file is validated against its published schema.
+
+• One test reads every Rust file in the crate and fails if a file passes 500 lines, a function passes 50 lines, or a code line lacks its comment above with a Purpose clause.
+
+• The English Readable Code checker script reports 0 violations on all 33 source files and all 11 test files, which are the 10 test files and the one helper module.
+
+• Clippy, Rust's standard code linter, reports no warnings on the whole crate including tests.
+
+DECISIONS AND THE REASONS FOR THEM
+
+• YAML parsing - serde_yaml version 0.9 was chosen because it is small, widely used, and permissively licensed, even though its maintainers mark it as no longer developed.
+
+◦ It is wrapped by the safe_parsing module, so replacing it later changes one file.
+
+◦ Anchors and aliases are refused by a line scan before parsing, because aliases can expand without bound.
+
+◦ The scan looks at the value position of each line, so a plain sentence that happens to contain an asterisk in the middle is not refused, but a value that begins with an ampersand or an asterisk is.
+
+◦ Files over 1 MiB (1,048,576 bytes) and documents nested deeper than 32 levels are refused with a schema error.
+
+• Argument parsing - a small hand-written parser was used instead of the clap library.
+
+◦ The Specification demands flags such as --atlas_location written in snake_case, and a table of allowed options per command catches typos as exit code 2 with one short message.
+
+◦ The parser sits behind the command_line module, so clap can be adopted later without touching other modules.
+
+• Dates - the program has its own small date arithmetic (days counted from 1970-01-01) instead of a date library, so that no clock or time zone can leak into results.
+
+◦ The clock is read in exactly one place, main, to supply the default as_of_date, and the core never reads it.
+
+• Git - the installed Git program is called through the repository adapter, as the Architecture planned, and prompts are switched off so a missing credential fails instead of hanging.
+
+◦ A repository location starting with a hyphen is refused so it cannot be read as a Git option.
+
+◦ Annotated tags are resolved to the commit they point at, which a test proves.
+
+• Test commands - run only with run_tests, only in a fresh folder inside the workspace_location, through sh -c with an emptied environment apart from PATH and with no input or output, and stopped when the time limit passes.
+
+◦ This relies on a Unix shell, so run_tests is untested on Windows.
+
+◦ An existing checkout folder is never reused or deleted, and the command asks for a fresh workspace instead.
+
+• Output - every JSON document is printed with keys sorted, two-space indentation, and a final newline by one small function, so the bytes do not depend on library settings.
+
+• Bundles - the bundle hash is the SHA-256 of the canonical JSON of the bundle without its hash field, and loading recomputes and compares it.
+
+• Read-only - every command that writes (output_location, site_location, bundle_location) refuses a target inside the atlas location, and a test hashes the whole starter atlas before and after running every command to prove nothing changed.
+
+• Cloud addresses - gs://, s3://, and abfss:// are recognized in every build.
+
+◦ In the default build, whose behavior is unchanged, they stop with storage_error, the code cloud_adapter_not_built, and exit code 3, which the conformance case cloud_location_not_built records.
+
+◦ With the feature flags google_cloud, amazon_web_services, or microsoft_azure, the matching address form is served by the adapter described in the next section, and an unknown scheme is still a usage error with exit code 2.
+
+• serve - the command exists and answers with a configuration error and exit code 2 saying the REST interface is not built.
+
+CLOUD STORAGE ADAPTERS - DECISIONS AND FINDINGS
+
+• Words to know for this section - a feature flag is a switch given to cargo at build time that turns an optional part on, and a simulated store is a stand-in that keeps objects in memory and never touches a network.
+
+• Implementation choice - the open source object_store crate was chosen, with its builders' from_env functions, driven by a small runtime that runs on the calling thread, instead of a hand-written client for each cloud.
+
+◦ Reason one - the Architecture already recorded this choice, because one crate behind feature flags keeps the three clouds equal with less code, and a hand-written signing and retry client for three vendors would be more code to get wrong.
+
+◦ Reason two - the crate holds the credential search logic, so the core never sees a credential and no secret is written by this tool.
+
+◦ Reason three - the crate ships an in-memory store, so the translation could be tested with no cloud and no network.
+
+◦ Cost - with all three flags on, the release program grows from about 1.7 megabytes to about 9.8 megabytes, and the normal dependency tree grows from 30 distinct crates to 172.
+
+• Feature flags - google_cloud, amazon_web_services, and microsoft_azure, each of which switches on a shared internal flag called cloud_runtime that brings in object_store, tokio, and futures.
+
+◦ The flag names differ from the names the Architecture gave (google_cloud_storage and so on), and the shorter names given for this work were used, which the Owner may rename.
+
+◦ The Architecture also said the default release build turns the cloud flags on, and this was not done, because the instruction for this work was that the default build gain no dependency and behave exactly as before.
+
+• Module layout - one file per platform (google_cloud_storage, amazon_web_services_storage, microsoft_azure_storage), each only building the store for its cloud from the standard environment, and one shared file (cloud_storage_adapter) that implements the storage trait, so no platform file holds translation logic and the core never names a vendor.
+
+• Credentials - each platform file calls the crate's from_env builder, which reads the platform's standard environment variables and the attached service identity of the machine.
+
+◦ The tool does not read a credential file itself, and the crate's own credential search was not audited for this document, so which credential files each cloud finds is the crate's behavior and was not tested.
+
+◦ Error text from the crate is never copied into a tool error, because it can contain request details, and only three fixed messages are used, for a missing object, for denied or missing credentials, and for any other failure, and a test proves that a secret placed in the failure does not appear in the tool error.
+
+• Location parsing - gs://bucket/path, s3://bucket/path, and abfss://container@account.dfs.core.windows.net/path are accepted.
+
+◦ The short form abfss://container/path is refused, because the Specification does not offer it, and guessing an account from the environment would be a guess.
+
+◦ One trailing slash is dropped, an empty path means the container root, and an empty segment, a dotted segment, a backslash, a query mark, a number sign, or a control character is refused with the storage error code cloud_location_invalid and exit code 3, before any request is made.
+
+• Size limit - read_file asks for the object metadata first and refuses an object over 67,108,864 bytes without downloading it, and this gives the same schema error and exit code 2 as the local adapter gives for an oversized local file, which a test checks by showing that no content request was made.
+
+• Exit codes - a missing object, a denied or unauthenticated request, an unreachable service, a bad location, and a foreign container all give a storage error and exit code 3, and the adapter never falls back to guessing.
+
+• Listing - objects under the prefix are listed recursively, the full addresses are rebuilt from the text the caller used, and the list is sorted, so the order is the same on every run.
+
+• One adapter serves one container - an address in another container is refused before any request, which a test checks.
+
+• The crate version stays 0.1.0 - the tool writes its version into SARIF output and the golden files record it, so raising it to 0.2.0 would change conformance output bytes, and the instruction for this work was to keep 0.1.0 in that case.
+
+• Conformance in the default build - unchanged, and the 52 golden cases pass byte for byte.
+
+◦ With a cloud feature on, the one case cloud_location_not_built is skipped by the replay test, because it expects a gs:// address to be refused and the feature makes that false, and trying it would contact the network.
+
+• What the tests found - the first run of the traversal test showed that gs://bucket// was accepted as the container root, because the doubled slash was removed along with the trailing slash, and the parser was fixed to keep a lone doubled slash and refuse it.
+
+• No other defect in the tool was found by the simulated tests.
+
+• What was not tested - nothing was run against Google Cloud Storage, Amazon Simple Storage Service, or Azure Blob Storage, so the real builders, the real credential search, real latency and errors, the dfs endpoint form of Azure addresses, and permission failures from a real service are all untested.
+
+EMULATOR TESTS - DECISIONS AND FINDINGS
+
+• Words to know for this section - an emulator is a free open source program on this computer that imitates one cloud storage service closely enough for tests, and it is not the real service.
+
+• What was added - the test file tests/emulator_storage.rs and its helper module tests/emulator_support/mod.rs, which run the real adapters against three emulators that were already running on this computer and listening only on the local network address 127.0.0.1.
+
+◦ Moto 5.2.7 imitates Amazon Simple Storage Service at 127.0.0.1 port 5001, and it is licensed under the Apache License 2.0, which was read from its LICENSE file.
+
+◦ fake-gcs-server 1.56.1 imitates Google Cloud Storage at 127.0.0.1 port 4443, and its LICENSE file is the two-clause form of the Berkeley Software Distribution license, which has two redistribution conditions and no endorsement clause.
+
+◦ Azurite 3.38.0 imitates the blob service of Azure Blob Storage at 127.0.0.1 port 10000, and it is licensed under the MIT license, which was read from its LICENSE file and its package file.
+
+• Hermetic by default - the three tests are compiled only with a cloud feature, and each prints a SKIPPED note and returns at once unless the environment variable EMULATOR_TESTS is set to 1, so a plain cargo test never touches a network.
+
+• How the adapters were pointed at the emulators - only through each platform's own standard environment variables.
+
+◦ Amazon - AWS_ENDPOINT, AWS_ALLOW_HTTP, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and AWS_REGION, with dummy keys, and the crate uses path-style addressing when an endpoint is given.
+
+◦ Azure - AZURE_STORAGE_USE_EMULATOR set to true, and AZURITE_BLOB_STORAGE_URL for the address, and the crate then uses the well-known public development account devstoreaccount1 and its published development key, which protects nothing real, so the test addresses are abfss://container@devstoreaccount1.dfs.core.windows.net/path.
+
+◦ Google - the crate has no standard emulator variable, so a small documented hook was added to src/google_cloud_storage.rs, described under the first defect below.
+
+• What each check proves, run once per platform - seven checks.
+
+◦ round_trip - a 300,000-byte object holding every byte value, and an empty object, come back byte for byte.
+
+◦ write - the adapter's own write works and reads back.
+
+◦ exists - true for a present object, false for an absent one and for a climbing path.
+
+◦ listing - sorted, limited to the prefix, and empty for an unknown prefix.
+
+◦ missing - a missing object gives the storage error with exit code 3 naming the location, and the real program gives exit code 3 for a container that does not exist.
+
+◦ oversized - an object of 67,108,865 bytes is refused with the schema error and exit code 2 like a local file, and a byte-counting relay between the real program and the emulator showed that under 1,000,000 bytes came back, so the body was not downloaded.
+
+◦ headline - the real program run on a location in the emulator for search, validate_atlas, ownership_map, and checklist gave the same exit code and the same standard output as the same command on the local starter atlas, once the location text was replaced.
+
+• Cleanup - every container is named canonical_transform_atlas_emulator_ plus the process number (with hyphens for Amazon and Azure, which forbid underscores), and a guard deletes its objects and the container when the test ends, even after a failure, and afterwards no container of this tool was left in any of the three emulators.
+
+• Two small extra libraries were added for tests only - hmac and base64, both permissively licensed, so that the test can sign the one request that creates an Azure container with the published development key, because Azurite refuses unsigned requests.
+
+• Library version - the object_store crate is 0.13.2 and the emulator tests exercise that version, so a different version could behave differently.
+
+DEFECTS FOUND BY THE EMULATOR TESTS AND HOW EACH WAS FIXED
+
+• Defect one, Google - the Google adapter could not be pointed at any emulator through a standard setting, because the crate reads no STORAGE_EMULATOR_HOST variable, and without it the adapter would try to fetch a real access token.
+
+◦ Fix - when STORAGE_EMULATOR_HOST is set (the convention of Google's own tools), the adapter uses it as the base address, adds http:// when no scheme is given, sends an empty credential, and allows plain http, and when the variable is absent nothing changes.
+
+◦ The hook accepts no secret and logs nothing, and it lives behind the google_cloud feature, so the default build gains no dependency.
+
+• Finding two, Google, a limit and not a fix - fake-gcs-server answers get, head, and list correctly, but it does not implement the upload request that the object_store crate sends to Google (a plain put to the object address), and it answers invalid uploadType.
+
+◦ So the adapter's write operation could not be tested against fake-gcs-server, and the test prints a LIMIT line for it, while Google test objects are seeded through the emulator's own JSON upload interface, so that read, exists, listing, the size limit, and the headline commands are tested for real.
+
+◦ This is a limit of the emulator and not shown to be a defect of the adapter, because the real Google service accepts that request, and the write path was therefore tested later against a second emulator, which is described in the next section.
+
+• Finding three, Google, a limit - fake-gcs-server decides which bucket a request means partly from the Host header, so the byte-counting relay, which has a different address, had to rewrite that header, and the test relay does so.
+
+• Finding four, Amazon, a limit - Moto refuses an unsigned delete of an object that was written with a signed request, so the cleanup helper deletes Amazon test objects through the same signed client.
+
+• Finding five, Azure, a limit - Azurite offers the blob endpoint only, so the dfs endpoint that real abfss addresses name was not exercised, and the adapter was pointed at the blob endpoint through the emulator switch.
+
+◦ This means the hierarchical namespace features of real Azure Data Lake Storage Generation 2 accounts, which the abfss scheme is meant for, are untested.
+
+• Two mistakes of the builder were caught on the way and fixed in the tests - a first draft of the oversized test failed with exit code 3 because it left out the atlas.yaml file so the program stopped before reaching the large file, and a first draft of the cleanup used unsigned deletes on Moto.
+
+• Nothing else in the adapters needed fixing, and the three platforms gave the same answers on every check except the Google write limit above.
+
+• What was not tested - everything the emulators do not imitate, namely real credentials and the real credential search, real permissions and denied requests, real latency and throttling, the dfs endpoint, real multipart upload for large writes, and listing of very large containers over many pages.
+
+GOOGLE WRITE PATH TESTS AGAINST STORAGE-TESTBENCH - DECISIONS AND FINDINGS
+
+• Words to know for this section - storage-testbench is Google's own free open source program that imitates Cloud Storage for tests, and it is an emulator, which means an imitation and not the real service.
+
+◦ A relay is a tiny program in the test code that sits between the adapter and the emulator, forwards every request, and here also changes two small things that are named below.
+
+◦ An ETag is a header in an answer that names one version of an object, and Last-Modified is a header that gives the time of the last change, and the real Google service sends both.
+
+• What was added - one more test, google_cloud_write_against_storage_testbench, in tests/emulator_storage.rs, which runs the same checks as the other platforms against storage-testbench at the address 127.0.0.1 port 9000, and one more check that only it runs, called output_write.
+
+◦ Which emulator - storage-testbench is licensed under the Apache License 2.0, which was read from its LICENSE file, and the version used is the commit 34353fb dated 2026-11-30 of github.com/googleapis/storage-testbench.
+
+◦ It accepts the plain object upload that the adapter sends, which fake-gcs-server did not, so this is the first time the adapter's real write was run against any emulator.
+
+◦ The address comes from the variable GOOGLE_TESTBENCH_HOST and defaults to 127.0.0.1:9000, and no real endpoint can be named by the tests.
+
+◦ The test prints a SKIPPED note and passes without doing anything unless EMULATOR_TESTS is 1, and it also prints a SKIPPED note and passes if nothing answers at the testbench address.
+
+◦ The older fake-gcs-server test is kept and still passes, and because both emulators are read through the one variable STORAGE_EMULATOR_HOST, the test helper now sets that variable and opens the adapter under a lock, so the two Google tests cannot disturb each other.
+
+• What the write checks proved against the testbench - eight of eight checks passed.
+
+◦ write - the adapter's own write stored a small text object and a 300,000-byte object holding every byte value, and the bytes came back identical through the adapter and also identical when read straight from the testbench's JSON interface, which does not use the adapter at all.
+
+◦ output_write - the tool's own output paths were run with the atlas stored in the testbench, and the starter atlas had been put there by the adapter's own write.
+
+◦ For search, ownership_map, and validate_atlas with --output_location, and for compile_atlas with --bundle_location, the bytes the tool wrote to the Google location equalled the bytes the same command wrote to a local file, once the location text was replaced.
+
+◦ For build_site with --site_location, the same set of page names was written and every page was identical to the local page, once the location text was replaced.
+
+◦ Every written object was also read back through the adapter and compared with what the JSON interface held.
+
+◦ The other seven checks, namely round_trip, exists, listing, missing, oversized, and headline, passed too, and headline now runs on an atlas that the adapter itself wrote, which is the first time the Google path did so.
+
+• Decision on defects - no defect was found in the adapter or the tool, and no source file under src was changed.
+
+◦ The reason is that every failure seen came from something that the testbench leaves out and that real Google sends, as the next findings explain, and the request the adapter sends was accepted and stored correctly.
+
+◦ This judgement rests on the object_store library's expectation and on the Google documentation of its plain upload, and it was not confirmed against the real service, which was not contacted.
+
+• Finding six, testbench, a limit - the answer to the upload carries no ETag header, and the object_store crate requires one, so a write sent straight to the testbench is stored correctly but the adapter reports a storage error.
+
+◦ Proof - the test writes straight to the testbench with no relay, asserts that the adapter reports an error, and then reads the object back through the JSON interface and finds the exact bytes.
+
+◦ The first failing run was also traced by hand with a logging proxy, and adding only an ETag header made the write succeed.
+
+• Finding seven, testbench, a limit - the answers that describe an object carry no Last-Modified header, and the crate requires one, so the adapter's read, size check, and exists would fail.
+
+• Finding eight, testbench, a limit - the plain list request returns 404 because the testbench does not implement it, and the adapter lists with that request, so listing straight against the testbench fails with a storage error, and the test asserts that failure.
+
+• How the limits were worked around - the adapter and the real program are pointed at a relay, which adds an ETag header and a Last-Modified header to any successful answer that lacks them and passes everything else through unchanged, and which answers the one list request itself by reading the testbench's own JSON listing and writing it in the shape the adapter expects.
+
+◦ Honest consequence - the bytes of every upload and download are the testbench's own, but the ETag, the Last-Modified time, and the list answer that the adapter parsed were produced by test code, so the adapter's handling of those three was tested against test-made values and not against the testbench.
+
+◦ The relay is test code only and lives in tests/emulator_support/mod.rs, and the adapter and the program are unchanged.
+
+• Finding nine, testbench, a limit - the plain delete returns 405 and the resumable upload returns 501, as was verified by hand before this work.
+
+◦ The adapter has no delete operation, so the tool never needs the plain delete, and the tests clean up through the JSON interface, which also removes every bucket the tests create, and afterwards no bucket of this tool was left.
+
+◦ The adapter sends one plain upload for each write, so the resumable and multipart upload that real Google offers for very large objects was not exercised, and it stays untested.
+
+• The oversized check passed on the testbench with a 67,108,865-byte upload, so large single uploads work there.
+
+• What was not tested - real Google credentials and the real credential search, real permissions, latency and throttling, multipart and resumable upload, the adapter's own handling of a real ETag, Last-Modified, and list answer, and listing of very large buckets over many pages.
+
+TUNED CONSTANTS AND WHAT THE MEASUREMENTS SHOWED
+
+• Match weights are 30 for a word in the name or an alias, 20 for a word in a problem tag, and 10 for a word in the summary or recommended tool, with whole-number arithmetic only, exactly as the Pseudocode says.
+
+• The default match_threshold is 150 out of 1000, settled by running the 20 planned descriptions against the 20-entry starter atlas.
+
+◦ At thresholds 100 and 150 the right entry was in the top three for 19 of 20 descriptions (95 percent), and first for 17 of 20.
+
+◦ At threshold 200 only 16 of 20 were found and 3 descriptions wrongly gave no_match, so 200 is too strict.
+
+◦ The one miss was the description saying that one huge outlier squeezes all the other scaled values together, where the outlier clipping pattern ranked first and the standardization pattern did not make the top three.
+
+• The default ambiguity margin is 40 points, but the measurements do not support it, because no description produced an ambiguous status at 30 or 40, and the unit test forces ambiguity with a deliberate tie.
+
+◦ The margin is a placeholder that the Owner should revisit once real descriptions exist, and a per-modality margin was not tried.
+
+• These numbers are optimistic.
+
+◦ The descriptions were written by the builder with the atlas in view, and the threshold was chosen on the same 20 descriptions, so the 95 percent is not a fair estimate of how real teammates will phrase things.
+
+• Default limits are 20 results for search, 3 entries for match (the best plus two alternates), a 300-second test time limit, a 90-day waiver length, and a 90-day verification age, each overridable by an option or an atlas manifest setting.
+
+• Non-English text - words are split on anything that is not a Unicode letter or digit, lowercased, and stripped of a final s only when the word is longer than three letters and does not end in ss.
+
+◦ Accented letters are kept, so café stays café, and the rule is tested on accented words.
+
+◦ No fixture in a non-Latin script was written, so behavior there is untested beyond not crashing in the property test on arbitrary text.
+
+WHAT THE TESTS FOUND
+
+• A conformance case assumed that a manifest holding both a wrong-modality error and a version warning would exit with 0, and the test showed it exits with 1, so the fixtures were split into one modality manifest and one version manifest.
+
+• A stemming test expected the word grasses to become grass, and the test showed the Pseudocode rule gives grasse, so the test was changed to use a word where the rule works, and the rule was left as specified.
+
+• An early parsing error, such as an unknown command, printed no error document until the output format was read before the parser ran, and this was fixed.
+
+• A verification test used a date before the verification date, so the staleness rule never fired, and the test date was corrected.
+
+• The first version of the validator test table spread over several lines, which broke the English Readable Code rule, so each rule row received its own comment.
+
+• No test found a defect in the matching arithmetic, the waiver rules, the tag-moved check, or the bundle hash on the first run, which may mean those tests are too gentle, and mutation testing was not run to find out.
+
+CHANGES FROM THE FIRST PLAN
+
+• The starter atlas has 20 entries, not about 40, and there are 20 matching descriptions, not about 40, and 11 manifests, not about 30.
+
+• Location tests that load the same atlas from simulated Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage addresses were built in this version, using an in-memory store, and they are simulations only and not tests against a real cloud.
+
+• Search with a text option ranks every entry that passes the filters, including entries with score zero, which follows the Pseudocode.
+
+• Rule identifiers beyond the Specification were added: atlas_manifest_invalid for an unusable atlas.yaml, and replacement_cycle for a replacement chain that loops back on itself, which is reported and never hangs.
+
+• Options beyond the Specification were added: ambiguity_margin for match, allow_invalid_entries for read commands, graph_kind for ownership_map so that the replacement graph can be drawn as DOT, and log_level.
+
+• The checklist document carries an extra field called modalities_without_entries, which is how the strict option is decided.
+
+• A pattern that is deprecated or unapproved is never returned by match, and search hides both unless include_deprecated is given.
+
+• Waiver checks test for invalid before expired, so an expired waiver that is also too long is reported as invalid.
+
+• The Pseudocode was changed in its second version, to add the cloud location parser and the cloud read, list, write, and exists algorithms, and every other algorithm was built as written.
+
+• The include_generated_time option was not built, so no document ever carries a clock time.
+
+TRACKED REFINEMENTS - STATUS
+
+• Settle the best default for match_threshold - settled at 150 on the 20 descriptions, with the optimism caveat above.
+
+• Decide whether the ambiguity margin should differ by modality - not decided, because no ambiguity appeared in the measurements.
+
+• Decide how to treat non-English text in matching - decided and documented above, with accented fixtures only.
+
+• Decide whether to add Portable Document Format study guides - postponed, as the Specification already says.
+
+• Decide whether to import internal wiki exports - postponed.
+
+• Re-read the Definition after the first working version - done, and the Definition is confirmed unchanged, because the built tool does what its essence sentence says for the local path and none of the non-goals was crossed.
+
+• Shorten the Definition if it proves longer than one page - not done, and it is still longer than a page.
+
+• Confirm the reference machine and record the first real measurements - done in the Completion document, on one laptop.
+
+• New - replace serde_yaml with a maintained YAML library when one is chosen.
+
+• Build the cloud storage adapters - BUILT behind feature flags and tested against a simulated store only, so the real-cloud runs are still to do.
+
+• New - build the REST interface and the thin libraries.
+
+• New - run mutation testing to learn whether the tests notice small breakages.
+
+RISK REGISTER - WHAT CHANGED
+
+• weak_matching_quality - lowered from medium impact by the 95 percent top-three result, but the result is optimistic, so the risk is still open.
+
+• stale_entries - addressed by verify_implementations and the staleness warning, both tested against real Git repositories.
+
+• platform_drift - still open and unmeasured, because only one local platform was tested, and the cloud adapters were tested only against a simulated store, so differences between the real clouds are unmeasured.
+
+• yaml_parsing_surprises - partly addressed by the safe parser and fixtures for aliases, deep nesting, oversized files, malformed YAML, both line endings, and a missing final newline.
+
+• test_command_abuse - mitigated by opt-in, a time limit, a fresh workspace, and an emptied environment, but a hostile atlas can still run any shell command when run_tests is given, so the atlas must be trusted first.
+
+• floating_point_differences - closed for the core, because all scoring uses whole numbers.
+
+• library_divergence - not applicable yet, because no library was built.
+
+PHASE GATE CHECKLIST
+
+• Refinement gate - tests pass in both styles and every Must have requirement that does not depend on a library is implemented - met for the local path and for the cloud adapters tested against a simulated store, and not met for the library requirements and for real-cloud testing, which are listed in the Completion document.
+
+• Quality rules - files at most 500 lines, functions at most 50 lines, every Rust line commented with a Purpose clause, whole-word names - met and checked by a test and a checker script.
+
+• Definition re-read - done.
+
+REFINEMENT CHANGE LOG
+
+• 2026-12-23: This is the second version of the Refinement, written after version 0.1.0 was built and tested, and it supersedes the planning version.
+
+• 2026-12-23: This is the third version of the Refinement, written after the optional cloud storage adapters were built, and it supersedes the second version.
+
+• 2026-12-23: This is the fourth version of the Refinement, written after the cloud storage adapters were run against three free open source storage emulators, and it supersedes the third version.
+
+• 2026-12-24: This is the fifth version of the Refinement, written after the Google adapter's real write was tested against storage-testbench, and it supersedes the fourth version.

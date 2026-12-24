@@ -24,7 +24,7 @@ Version 0.1.0 is **built, tested, and runs** on the open source software path (a
 | What | Result |
 |---|---|
 | Commands built | `search`, `match`, `show`, `checklist`, `validate_references`, `validate_atlas`, `verify_implementations`, `ownership_map`, `build_site`, `compile_atlas`, `schemas` |
-| Tests | Default build: 47 passed, 0 failed. With `--all-features`: 57 passed (3 of them are emulator tests that skip unless EMULATOR_TESTS=1), 0 failed (London style with fakes, Chicago style, property, real Git, and whole-program tests) |
+| Tests | Default build: 47 passed, 0 failed. With `--all-features`: 58 passed (4 of them are emulator tests that skip unless EMULATOR_TESTS=1), 0 failed (London style with fakes, Chicago style, property, real Git, and whole-program tests) |
 | Conformance suite | 52 command cases with byte-exact golden outputs in `tests/conformance` |
 | Output formats | JSON (default), text, Markdown, HTML, DOT, SARIF; 13 published JSON schemas in `schemas` |
 | Code rules | English Readable Code checker: 0 violations; clippy: no warnings (default and `--all-features`) |
@@ -63,6 +63,7 @@ The tests in `tests/emulator_storage.rs` run the real adapters and the real prog
 |---|---|---|---|---|
 | Amazon Simple Storage Service | Moto 5.2.7 | Apache-2.0 | https://github.com/getmoto/moto (`pip install "moto[server]"`, then `moto_server -p 5001`) | `127.0.0.1:5001` |
 | Google Cloud Storage | fake-gcs-server 1.56.1 | BSD 2-Clause | https://github.com/fsouza/fake-gcs-server | `127.0.0.1:4443` (plain http) |
+| Google Cloud Storage (write path) | storage-testbench, commit 34353fb of 2026-11-30 | Apache-2.0 | https://github.com/googleapis/storage-testbench (see below) | `127.0.0.1:9000` (set `GOOGLE_TESTBENCH_HOST` to change) |
 | Azure Blob Storage | Azurite 3.38.0 | MIT | https://github.com/Azure/Azurite (`npm install azurite`, then `azurite-blob`) | `127.0.0.1:10000` |
 
 ```bash
@@ -72,7 +73,25 @@ EMULATOR_TESTS=1 cargo test --all-features --test emulator_storage -- --nocaptur
 
 Each platform runs seven checks: byte round trip, write, exists, sorted listing, missing object (exit code 3), oversized object refused without download, and the real program matching local results. Containers are named `canonical_transform_atlas_emulator_<process number>` and deleted afterwards. The adapters are pointed at the emulators only through each platform's standard variables: `AWS_ENDPOINT`, `AWS_ALLOW_HTTP`, dummy `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` for Amazon; `AZURE_STORAGE_USE_EMULATOR=true` and `AZURITE_BLOB_STORAGE_URL` for Azure (its public development account `devstoreaccount1`); and `STORAGE_EMULATOR_HOST` for Google, which the Google adapter now honours (a defect the emulator tests found and fixed).
 
-Limits, stated plainly: an emulator is an imitation and not the real service. fake-gcs-server does not implement the upload request the Google adapter sends, so the Google adapter's own write is untested (test objects are seeded through the emulator's JSON interface). Azurite offers the blob endpoint only, so the dfs endpoint that real `abfss://` addresses name is untested. Real credentials, permissions, latency, and throttling are untested everywhere.
+Limits, stated plainly: an emulator is an imitation and not the real service. fake-gcs-server does not implement the upload request the Google adapter sends, so the Google adapter's write is tested against the second Google emulator, storage-testbench, described next. Azurite offers the blob endpoint only, so the dfs endpoint that real `abfss://` addresses name is untested. Real credentials, permissions, latency, and throttling are untested everywhere.
+
+#### The Google write path against storage-testbench
+
+Google's own `storage-testbench` accepts the plain object upload that the Google adapter sends. Its test, `google_cloud_write_against_storage_testbench`, runs the seven checks plus `output_write`, which compares what the tool writes with `--output_location`, `--bundle_location`, and `--site_location` to a Google location against what it writes to a local file. It skips with a printed note unless `EMULATOR_TESTS=1`, and also skips if nothing answers at `GOOGLE_TESTBENCH_HOST` (default `127.0.0.1:9000`).
+
+```bash
+# get and start the testbench (needs Python 3 and git; it listens on this computer only)
+git clone https://github.com/googleapis/storage-testbench
+cd storage-testbench
+python3 -m venv venv
+./venv/bin/pip install -e .
+# the run script looks for gunicorn by name, so put the virtual environment's bin folder on PATH
+PATH="$PWD/venv/bin:$PATH" python testbench_run.py 127.0.0.1 9000 10
+# then, in the repository
+EMULATOR_TESTS=1 cargo test --all-features --test emulator_storage -- --nocapture
+```
+
+Limits of this emulator, stated plainly: it sends no `ETag` header on uploads and no `Last-Modified` header on object answers (real Google sends both, and the object_store crate requires them), its plain list request returns 404, its plain delete returns 405, and its resumable upload returns 501. The test therefore records each limit with a direct request and then runs through a small relay in `tests/emulator_support/mod.rs` that adds only those two headers and answers the one list request from the testbench's own JSON listing, so the adapter's handling of a real `ETag`, `Last-Modified`, and list answer, and of large multipart uploads, remains untested. No defect was found in the adapter. Real Google is NOT RUN.
 
 ### Not built in 0.1.0
 
@@ -109,7 +128,8 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 
 ### Changelog
 
-- **Emulator tests (2026-12-23)** - the three cloud adapters now run against Moto, fake-gcs-server, and Azurite (3 new tests, 57 in all with every feature; 47 in the default build); one defect fixed (the Google adapter now honours `STORAGE_EMULATOR_HOST`); the Google adapter's own write and the Azure dfs endpoint remain untested; real-cloud tests NOT RUN.
+- **Google write tests (2026-12-24)** - the Google adapter's real write now runs against Google's own storage-testbench (1 new test, 58 in all with every feature; 47 in the default build; 8 of 8 checks, with the limits listed above, run through a test relay); no defect found, no source change; real Google NOT RUN.
+- **Emulator tests (2026-12-23)** - the three cloud adapters now run against Moto, fake-gcs-server, and Azurite (3 new tests, 57 in all at that time with every feature; 47 in the default build); one defect fixed (the Google adapter now honours `STORAGE_EMULATOR_HOST`); the Google adapter's own write and the Azure dfs endpoint remain untested; real-cloud tests NOT RUN.
 - **0.1.0 plus cloud storage adapters (2026-12-23)** - optional `google_cloud`, `amazon_web_services`, and `microsoft_azure` features serve `gs://`, `s3://`, and `abfss://` locations through the existing storage trait; 7 new tests with a cloud feature plus 4 address-parsing tests in every build; the crate version stays 0.1.0 because raising it would change SARIF conformance output bytes; untested against a real cloud.
 - **0.1.0 (2026-12-23)** - first build: eleven working commands, the starter atlas of 20 entries, 13 JSON schemas, local-folder and bundle atlas loading, waivers, and verification of canonical code references against Git.
 
@@ -121,10 +141,10 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` a usage, configuratio
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v2.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v4.txt) | what was measured and decided, risks, and gate checklist |
-| [Completion](docs/6_Completion_v4.txt) | the honest status report, with what is not built |
-| [Demonstration](docs/7_Demonstration_v4.txt) | the scenarios that were really run, and those not run |
-| [Announcing paper](paper/canonical_transform_atlas_paper_v3.txt) | the scientific paper that announces version 0.1.0 with its optional cloud storage adapters and their emulator tests, with measurements and limits |
+| [Refinement](docs/5_Refinement_v5.txt) | what was measured and decided, risks, and gate checklist |
+| [Completion](docs/6_Completion_v5.txt) | the honest status report, with what is not built |
+| [Demonstration](docs/7_Demonstration_v5.txt) | the scenarios that were really run, and those not run |
+| [Announcing paper](paper/canonical_transform_atlas_paper_v4.txt) | the scientific paper that announces version 0.1.0 with its optional cloud storage adapters and their emulator tests, with measurements and limits |
 
 ## How it is built
 
