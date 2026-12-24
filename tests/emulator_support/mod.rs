@@ -22,6 +22,8 @@ const AZURE_KEY: &str = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVEr
 pub enum Platform {
     // Define the Google variant - Purpose: Stand for fake-gcs-server
     Google,
+    // Define the Google testbench variant - Purpose: Stand for Google's own storage-testbench, which accepts the adapter's XML-style upload
+    GoogleTestbench,
     // Define the Amazon variant - Purpose: Stand for moto
     Amazon,
     // Define the Azure variant - Purpose: Stand for Azurite
@@ -41,12 +43,41 @@ pub fn emulators_wanted(test_name: &str) -> bool {
     wanted
 }
 
+// Define a function called is_google taking a platform - Purpose: Say whether a platform is one of the two Google look-alikes so shared Google rules are written once
+pub fn is_google(platform: Platform) -> bool {
+    // Return the answer to the calling function - Purpose: Group both Google look-alikes
+    platform == Platform::Google || platform == Platform::GoogleTestbench
+}
+
+// Define a function called testbench_host - Purpose: Give the address of storage-testbench from GOOGLE_TESTBENCH_HOST, defaulting to this computer on port 9000
+pub fn testbench_host() -> &'static str {
+    // Create the one-time holder - Purpose: Leak a single string so the address can live for the whole test run
+    static HOST: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    // Read the variable or use the default - Purpose: Never name a real endpoint
+    HOST.get_or_init(|| std::env::var("GOOGLE_TESTBENCH_HOST").ok().filter(|host| !host.is_empty()).unwrap_or_else(|| "127.0.0.1:9000".to_string())).as_str()
+}
+
+// Define a function called testbench_answers - Purpose: Say whether storage-testbench is listening so its tests can skip with a note instead of failing
+pub fn testbench_answers() -> bool {
+    // Try to open a connection - Purpose: Detect a missing emulator
+    let answered = std::net::TcpStream::connect_timeout(&testbench_host().parse().unwrap_or_else(|_| "127.0.0.1:9000".parse().unwrap()), std::time::Duration::from_secs(2)).is_ok();
+    // Conditional block: If nothing answered, then perform the following actions - Purpose: Make the skip visible
+    if !answered {
+        // Print the skip note - Purpose: Never let a skip look like a pass
+        println!("SKIPPED google_cloud_write_against_storage_testbench: nothing answers at {}; start storage-testbench or set GOOGLE_TESTBENCH_HOST", testbench_host());
+    }
+    // Return the answer to the calling function - Purpose: Let the test return early
+    answered
+}
+
 // Define a function called platform_endpoint taking a platform - Purpose: Give the host and port where its emulator listens
 pub fn platform_endpoint(platform: Platform) -> &'static str {
     // Conditional block: Choose by platform - Purpose: Keep the three addresses in one place
     match platform {
         // Match Google - Purpose: fake-gcs-server port
         Platform::Google => "127.0.0.1:4443",
+        // Match the Google testbench - Purpose: Its documented variable or default
+        Platform::GoogleTestbench => testbench_host(),
         // Match Amazon - Purpose: moto port
         Platform::Amazon => "127.0.0.1:5001",
         // Match Azure - Purpose: Azurite blob port
@@ -59,7 +90,7 @@ pub fn platform_environment(platform: Platform, endpoint: &str) -> Vec<(String, 
     // Build the list of pairs - Purpose: Use each platform's own documented variable names
     let pairs: Vec<(&str, String)> = match platform {
         // Match Google - Purpose: Use the standard emulator convention
-        Platform::Google => vec![("STORAGE_EMULATOR_HOST", endpoint.to_string())],
+        Platform::Google | Platform::GoogleTestbench => vec![("STORAGE_EMULATOR_HOST", endpoint.to_string())],
         // Match Amazon - Purpose: Use dummy keys, the endpoint, and plain http
         Platform::Amazon => vec![("AWS_ENDPOINT", format!("http://{}", endpoint)), ("AWS_ALLOW_HTTP", "true".into()), ("AWS_ACCESS_KEY_ID", "emulator".into()), ("AWS_SECRET_ACCESS_KEY", "emulator".into()), ("AWS_REGION", "us-east-1".into())],
         // Match Azure - Purpose: Use the emulator switch and the blob endpoint
@@ -84,6 +115,75 @@ pub fn configure_environment() {
             }
         }
     });
+}
+
+// Define a function called open_adapter taking a platform and an address - Purpose: Open the real adapter for an address while pointing the Google variable at the right look-alike, because two Google look-alikes share one variable name
+pub fn open_adapter(platform: Platform, address: &str) -> canonical_transform_atlas::error_model::AtlasResult<Box<dyn canonical_transform_atlas::storage_adapter::StorageAdapter>> {
+    // Open the adapter at the platform's adapter endpoint - Purpose: Use the relay for the testbench and the emulator itself otherwise
+    open_adapter_at(platform, address, adapter_endpoint(platform))
+}
+
+// Define a function called open_adapter_at taking a platform, an address, and an endpoint - Purpose: Open the real adapter aimed at one chosen endpoint so a test can also talk to an emulator with no relay in between
+pub fn open_adapter_at(platform: Platform, address: &str, endpoint: &str) -> canonical_transform_atlas::error_model::AtlasResult<Box<dyn canonical_transform_atlas::storage_adapter::StorageAdapter>> {
+    // Create the lock - Purpose: Let only one thread set the variable and open an adapter at a time
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    // Take the lock - Purpose: Keep the two Google look-alikes from racing; a poisoned lock is still usable
+    let _guard = LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    // Set every platform's variables - Purpose: Use the standard names
+    configure_environment();
+    // Conditional block: If this is a Google look-alike, then perform the following actions - Purpose: Aim the adapter at the right one, since the adapter reads the variable when it opens
+    if is_google(platform) {
+        // Set the Google variable for this platform - Purpose: Choose fake-gcs-server or the testbench
+        std::env::set_var("STORAGE_EMULATOR_HOST", endpoint);
+    }
+    // Open the adapter exactly the way the program does - Purpose: Test the real code path
+    canonical_transform_atlas::location_resolution::location_resolution_choose_storage(address)
+}
+
+// Define a function called http_body taking an endpoint and a path - Purpose: Fetch the bytes of one object straight from an emulator's JSON interface, bypassing the adapter
+pub fn http_body(endpoint: &str, path: &str) -> (u16, Vec<u8>) {
+    // Open the connection - Purpose: Reach the emulator on this computer only
+    let mut stream = TcpStream::connect(endpoint).expect("the emulator must be reachable");
+    // Send the request - Purpose: Ask for the object with the connection closed afterwards
+    stream.write_all(format!("GET {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n", path, endpoint).as_bytes()).expect("the request must be sent");
+    // Read the whole answer - Purpose: Collect head and body
+    let mut answer = Vec::new();
+    // Read until the emulator closes - Purpose: Finish the answer
+    let _ = stream.read_to_end(&mut answer);
+    // Find the end of the head - Purpose: Split head from body
+    let split = answer.windows(4).position(|window| window == b"\r\n\r\n").map(|position| position + 4).unwrap_or(answer.len());
+    // Read the status code - Purpose: Report success or failure
+    let status = String::from_utf8_lossy(&answer[..split]).split_whitespace().nth(1).and_then(|code| code.parse().ok()).unwrap_or(0);
+    // Decide whether the body is chunked - Purpose: Decode it if so
+    let chunked = String::from_utf8_lossy(&answer[..split]).to_lowercase().contains("transfer-encoding: chunked");
+    // Return status and body to the calling function - Purpose: Let tests compare bytes
+    (status, if chunked { decode_chunked(&answer[split..]) } else { answer[split..].to_vec() })
+}
+
+// Define a function called decode_chunked taking bytes - Purpose: Undo the chunked transfer framing of an http answer body
+fn decode_chunked(bytes: &[u8]) -> Vec<u8> {
+    // Create the output - Purpose: Collect the decoded bytes
+    let mut output = Vec::new();
+    // Create the position - Purpose: Walk the framed bytes
+    let mut position = 0;
+    // Loop block: While a size line can be read, repeat the following steps - Purpose: Copy each chunk
+    while let Some(end) = bytes[position..].windows(2).position(|window| window == b"\r\n") {
+        // Read the chunk size in hexadecimal - Purpose: Know how many bytes follow
+        let size = usize::from_str_radix(String::from_utf8_lossy(&bytes[position..position + end]).trim(), 16).unwrap_or(0);
+        // Conditional block: If the size is zero, then perform the following actions - Purpose: Stop at the last chunk
+        if size == 0 {
+            // Leave the loop - Purpose: The body is complete
+            break;
+        }
+        // Move to the chunk data - Purpose: Skip the size line
+        position += end + 2;
+        // Copy the chunk - Purpose: Keep the data
+        output.extend_from_slice(&bytes[position..position + size]);
+        // Skip the data and its closing line break - Purpose: Reach the next size line
+        position += size + 2;
+    }
+    // Return the decoded bytes to the calling function - Purpose: Give the plain body
+    output
 }
 
 // Define a function called http_request taking an endpoint, a method, a path, headers, and a body - Purpose: Send one plain http request and return the status code
@@ -158,7 +258,7 @@ fn azure_container_request(method: &str, container: &str) -> u16 {
 }
 
 // Define a function called percent_encode taking text - Purpose: Escape an object name so it fits in one web address segment
-fn percent_encode(text: &str) -> String {
+pub fn percent_encode(text: &str) -> String {
     // Escape every byte that is not a plain letter, digit, or dash, dot, or underscore - Purpose: Keep slashes inside names from splitting the address
     text.bytes().map(|byte| if byte.is_ascii_alphanumeric() || b"-._".contains(&byte) { (byte as char).to_string() } else { format!("%{:02X}", byte) }).collect()
 }
@@ -176,9 +276,9 @@ fn raw_container_request(platform: Platform, method: &str, container: &str) -> u
     // Conditional block: Choose by platform - Purpose: Each emulator has its own container interface
     match (platform, method) {
         // Match Google create - Purpose: Use the JSON interface
-        (Platform::Google, "PUT") => http_request(platform_endpoint(platform), "POST", "/storage/v1/b?project=emulator", &[("Content-Type".to_string(), "application/json".to_string())], format!("{{\"name\":\"{}\"}}", container).as_bytes()),
+        (Platform::Google | Platform::GoogleTestbench, "PUT") => http_request(platform_endpoint(platform), "POST", "/storage/v1/b?project=emulator", &[("Content-Type".to_string(), "application/json".to_string())], format!("{{\"name\":\"{}\"}}", container).as_bytes()),
         // Match Google delete - Purpose: Use the JSON interface
-        (Platform::Google, _) => http_request(platform_endpoint(platform), "DELETE", &format!("/storage/v1/b/{}", container), &[], b""),
+        (Platform::Google | Platform::GoogleTestbench, _) => http_request(platform_endpoint(platform), "DELETE", &format!("/storage/v1/b/{}", container), &[], b""),
         // Match Amazon - Purpose: Use the plain bucket path
         (Platform::Amazon, _) => http_request(platform_endpoint(platform), method, &format!("/{}", container), &[], b""),
         // Match Azure - Purpose: Use the signed container request
@@ -213,11 +313,18 @@ impl Drop for Container {
         // Conditional block: Google and Amazon need the objects removed first - Purpose: Their containers must be empty before deletion
         if self.platform != Platform::Azure {
             // Open a storage adapter on the container root - Purpose: List its objects with the same adapter the tests use
-            let scheme = if self.platform == Platform::Google { "gs" } else { "s3" };
+            let scheme = if is_google(self.platform) { "gs" } else { "s3" };
             // Build the root address - Purpose: Name the container
             let root = format!("{}://{}", scheme, self.name);
-            // Conditional block: If the adapter lists objects, then perform the following actions - Purpose: Delete each one
-            if let Ok(adapter) = canonical_transform_atlas::location_resolution::location_resolution_choose_storage(&root) {
+            // Conditional block: If this is the testbench, then perform the following actions - Purpose: Its XML-style list is not implemented, so list and delete through its JSON interface
+            if self.platform == Platform::GoogleTestbench {
+                // Loop block: For each object name, repeat the following steps - Purpose: Empty the container
+                for key in json_object_names(&self.name) {
+                    // Delete through the JSON interface - Purpose: The testbench takes unsigned requests
+                    http_request(platform_endpoint(self.platform), "DELETE", &format!("/storage/v1/b/{}/o/{}", self.name, percent_encode(&key)), &[], b"");
+                }
+            // Conditional block: Otherwise, if the adapter lists objects, then perform the following actions - Purpose: Delete each one
+            } else if let Ok(adapter) = open_adapter(self.platform, &root) {
                 // Loop block: For each object, repeat the following steps - Purpose: Empty the container
                 for address in adapter.list_files(&root).unwrap_or_default() {
                     // Cut the object name out of the address - Purpose: Name the object to delete
@@ -239,12 +346,27 @@ impl Drop for Container {
     }
 }
 
+// Define a function called json_object_names taking a bucket - Purpose: List every object name in a testbench bucket through its JSON interface, because its XML-style list is not implemented
+pub fn json_object_names(bucket: &str) -> Vec<String> {
+    // Ask for the listing - Purpose: Read the names
+    let (status, body) = http_body(testbench_host(), &format!("/storage/v1/b/{}/o", bucket));
+    // Conditional block: If the listing failed, then perform the following actions - Purpose: Report nothing to delete
+    if status != 200 {
+        // Return an empty list to the calling function - Purpose: Nothing to clean
+        return Vec::new();
+    }
+    // Parse the answer - Purpose: Find the items
+    let parsed: serde_json::Value = serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null);
+    // Return the names to the calling function - Purpose: Let the cleanup and tests use them
+    parsed["items"].as_array().map(|items| items.iter().filter_map(|item| item["name"].as_str().map(|name| name.to_string())).collect()).unwrap_or_default()
+}
+
 // Define a function called container_base taking a container and a folder - Purpose: Build the address in the form the tool accepts for that platform
 pub fn container_base(container: &Container, folder: &str) -> String {
     // Conditional block: Choose by platform - Purpose: Use each platform's address form
     match container.platform {
         // Match Google - Purpose: gs form
-        Platform::Google => format!("gs://{}/{}", container.name, folder),
+        Platform::Google | Platform::GoogleTestbench => format!("gs://{}/{}", container.name, folder),
         // Match Amazon - Purpose: s3 form
         Platform::Amazon => format!("s3://{}/{}", container.name, folder),
         // Match Azure - Purpose: abfss form with the development account
@@ -252,8 +374,8 @@ pub fn container_base(container: &Container, folder: &str) -> String {
     }
 }
 
-// Define a function called start_counting_relay taking a target - Purpose: Start a local relay that forwards to an emulator and counts the bytes coming back
-pub fn start_counting_relay(target: &'static str) -> (String, Arc<AtomicU64>) {
+// Define a function called start_counting_relay taking a target and a flag - Purpose: Start a local relay that forwards to an emulator and counts the bytes coming back, and optionally adds the ETag and Last-Modified headers that storage-testbench leaves out although real Google always sends them
+pub fn start_counting_relay(target: &'static str, add_missing_etag: bool) -> (String, Arc<AtomicU64>) {
     // Listen on any free local port - Purpose: Avoid clashing with other builders
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     // Remember the address - Purpose: Tell the caller where to point the program
@@ -271,15 +393,17 @@ pub fn start_counting_relay(target: &'static str) -> (String, Arc<AtomicU64>) {
             // Connect to the emulator - Purpose: Forward the request
             let outgoing = TcpStream::connect(target).unwrap();
             // Clone both sockets - Purpose: One thread per direction
-            let (mut from_client, mut to_client, mut from_server, mut to_server) = (incoming.try_clone().unwrap(), incoming, outgoing.try_clone().unwrap(), outgoing);
+            let (from_client, mut to_client, mut from_server, to_server) = (incoming.try_clone().unwrap(), incoming, outgoing.try_clone().unwrap(), outgoing);
             // Remember the relay's own address as bytes - Purpose: Rewrite the Host header so look-alikes that route by host name accept the request
             let local_name = address_for_thread.clone().into_bytes();
-            // Start the request direction - Purpose: Forward the program's bytes with the Host header rewritten
-            std::thread::spawn(move || { let mut buffer = [0u8; 65_536]; while let Ok(read) = from_client.read(&mut buffer) { if read == 0 || to_server.write_all(&replace_bytes(&buffer[..read], &local_name, target.as_bytes())).is_err() { break; } } });
+            // Clone the client socket for direct replies - Purpose: Let the relay answer a list request itself
+            let reply_to_client = to_client.try_clone().unwrap();
+            // Start the request direction - Purpose: Forward the program's bytes with the Host header rewritten, answering XML-style list requests itself when asked to
+            std::thread::spawn(move || relay_requests(from_client, to_server, reply_to_client, local_name, target, add_missing_etag));
             // Clone the counter - Purpose: Count in the response direction
             let count = shared.clone();
             // Start the response direction - Purpose: Forward and count the emulator's bytes
-            std::thread::spawn(move || { let mut buffer = [0u8; 65_536]; while let Ok(read) = from_server.read(&mut buffer) { if read == 0 || to_client.write_all(&buffer[..read]).is_err() { break; } count.fetch_add(read as u64, Ordering::SeqCst); } });
+            std::thread::spawn(move || { let mut buffer = [0u8; 65_536]; while let Ok(read) = from_server.read(&mut buffer) { if read == 0 || to_client.write_all(&headers_added(&buffer[..read], add_missing_etag)).is_err() { break; } count.fetch_add(read as u64, Ordering::SeqCst); } });
         }
     });
     // Return the address and counter to the calling function - Purpose: Let the test run the program and read the count
@@ -318,6 +442,138 @@ pub fn seed(container: &Container, cloud: &dyn canonical_transform_atlas::storag
         // Upload through the adapter - Purpose: Exercise the real write path
         cloud.write_file(address, bytes).unwrap();
     }
+}
+
+// Define a function called headers_added taking bytes and a flag - Purpose: Add the ETag and Last-Modified headers to a successful http answer that lacks them, imitating what real Google always sends and storage-testbench omits, and leave every other byte alone
+fn headers_added(bytes: &[u8], enabled: bool) -> Vec<u8> {
+    // Conditional block: If the feature is off or this is not the start of a successful answer, then perform the following actions - Purpose: Pass the bytes through untouched
+    if !enabled || !bytes.starts_with(b"HTTP/1.1 200 OK\r\n") {
+        // Return the bytes unchanged to the calling function - Purpose: Touch nothing else
+        return bytes.to_vec();
+    }
+    // Find the end of the head - Purpose: Look for existing headers only in the head
+    let head_end = bytes.windows(4).position(|window| window == b"\r\n\r\n").unwrap_or(bytes.len());
+    // Lower-case the head - Purpose: Match header names without regard to case
+    let head = String::from_utf8_lossy(&bytes[..head_end]).to_lowercase();
+    // Build the new answer starting with the status line - Purpose: Insert headers right after it
+    let mut output = b"HTTP/1.1 200 OK\r\n".to_vec();
+    // Conditional block: If no ETag is present, then perform the following actions - Purpose: Never override the emulator's own header
+    if !head.contains("\r\netag:") {
+        // Add a fixed ETag - Purpose: The adapter library requires one on every upload answer
+        output.extend_from_slice(b"ETag: \"storage-testbench\"\r\n");
+    }
+    // Conditional block: If no Last-Modified is present, then perform the following actions - Purpose: Never override the emulator's own header
+    if !head.contains("\r\nlast-modified:") {
+        // Add a fixed date - Purpose: The adapter library requires one on every object answer
+        output.extend_from_slice(b"Last-Modified: Wed, 23 Dec 2026 00:00:00 GMT\r\n");
+    }
+    // Append the rest of the answer - Purpose: Keep every other byte
+    output.extend_from_slice(&bytes[b"HTTP/1.1 200 OK\r\n".len()..]);
+    // Return the new answer to the calling function - Purpose: Give the adapter the headers it requires
+    output
+}
+
+// Define a function called relay_requests taking the sockets and settings - Purpose: Copy the program's requests to the emulator with the Host header rewritten, and answer list requests directly when the translation is switched on
+fn relay_requests(mut from_client: TcpStream, mut to_server: TcpStream, mut reply_to_client: TcpStream, local_name: Vec<u8>, target: &'static str, translate_lists: bool) {
+    // Create the buffer - Purpose: Hold one read
+    let mut buffer = [0u8; 65_536];
+    // Loop block: While the program keeps sending, repeat the following steps - Purpose: Forward everything
+    while let Ok(read) = from_client.read(&mut buffer) {
+        // Conditional block: If the program closed the connection, then perform the following actions - Purpose: Stop relaying
+        if read == 0 {
+            // Leave the loop - Purpose: Nothing more to forward
+            break;
+        }
+        // Compute a direct answer when translation is on - Purpose: Answer XML-style list requests from the testbench's JSON listing
+        let direct = if translate_lists { list_answer(&buffer[..read], target) } else { None };
+        // Conditional block: If a direct answer exists, then perform the following actions - Purpose: Send it and do not forward the request
+        if let Some(answer) = direct {
+            // Conditional block: If the answer cannot be sent, then perform the following actions - Purpose: Stop relaying
+            if reply_to_client.write_all(&answer).is_err() {
+                // Leave the loop - Purpose: The program went away
+                break;
+            }
+            // Wait for the next request - Purpose: The list request is finished
+            continue;
+        }
+        // Forward the request with the Host header rewritten - Purpose: Let the emulator accept it
+        if to_server.write_all(&replace_bytes(&buffer[..read], &local_name, target.as_bytes())).is_err() {
+            // Leave the loop - Purpose: The emulator went away
+            break;
+        }
+    }
+}
+
+// Define a function called percent_decode taking text - Purpose: Undo percent escapes in a web address part
+fn percent_decode(text: &str) -> String {
+    // Create the output bytes - Purpose: Collect the decoded bytes
+    let mut output = Vec::new();
+    // Turn the text into bytes - Purpose: Walk it
+    let bytes = text.as_bytes();
+    // Create the position - Purpose: Walk the bytes
+    let mut position = 0;
+    // Loop block: While bytes remain, repeat the following steps - Purpose: Decode escapes
+    while position < bytes.len() {
+        // Conditional block: If an escape starts here, then perform the following actions - Purpose: Decode two hexadecimal digits
+        if bytes[position] == b'%' && position + 2 < bytes.len() && u8::from_str_radix(&text[position + 1..position + 3], 16).is_ok() {
+            // Push the decoded byte - Purpose: Replace the escape
+            output.push(u8::from_str_radix(&text[position + 1..position + 3], 16).unwrap());
+            // Skip the escape - Purpose: Continue after it
+            position += 3;
+        // Conditional block: Otherwise, perform the following actions - Purpose: Copy the byte
+        } else {
+            // Push the byte as it is - Purpose: Keep it
+            output.push(bytes[position]);
+            // Step forward - Purpose: Move on
+            position += 1;
+        }
+    }
+    // Return the text to the calling function - Purpose: Give the decoded text
+    String::from_utf8_lossy(&output).to_string()
+}
+
+// Define a function called list_answer taking request bytes and a target - Purpose: Answer an XML-style list request (which storage-testbench does not implement and answers 404) by reading the testbench's own JSON listing and writing it out in the XML shape the adapter expects; return nothing for any other request
+fn list_answer(request: &[u8], target: &str) -> Option<Vec<u8>> {
+    // Read the first line - Purpose: Decide whether this is a list request
+    let text = String::from_utf8_lossy(request).to_string();
+    // Take the request line - Purpose: Find the path and query
+    let line = text.lines().next()?;
+    // Conditional block: If this is not a list request, then perform the following actions - Purpose: Let it pass through
+    if !line.starts_with("GET /") || !line.contains("list-type=2") {
+        // Return nothing to the calling function - Purpose: Forward it unchanged
+        return None;
+    }
+    // Take the address part of the line - Purpose: Split it
+    let address = line.split_whitespace().nth(1)?;
+    // Split path and query - Purpose: Find the bucket and the prefix
+    let (path, query) = address.split_once('?')?;
+    // Decode the bucket name - Purpose: Name the bucket
+    let bucket = percent_decode(path.trim_start_matches('/'));
+    // Find the prefix - Purpose: Filter the listing
+    let prefix = query.split('&').find_map(|pair| pair.strip_prefix("prefix=")).map(percent_decode).unwrap_or_default();
+    // Ask the testbench for its JSON listing - Purpose: Use its real listing
+    let (status, body) = http_body(target, &format!("/storage/v1/b/{}/o?prefix={}", percent_encode(&bucket), percent_encode(&prefix)));
+    // Parse it - Purpose: Read names and sizes
+    let parsed: serde_json::Value = serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null);
+    // Build the contents elements - Purpose: Write each object the way the XML list does
+    let contents: String = parsed["items"].as_array().cloned().unwrap_or_default().iter().map(|item| format!("<Contents><Key>{}</Key><LastModified>2026-12-23T00:00:00.000Z</LastModified><ETag>\"storage-testbench\"</ETag><Size>{}</Size></Contents>", item["name"].as_str().unwrap_or(""), item["size"].as_str().unwrap_or("0"))).collect();
+    // Build the whole document - Purpose: Complete the answer
+    let document = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult><Name>{}</Name><Prefix>{}</Prefix><IsTruncated>false</IsTruncated>{}</ListBucketResult>", bucket, prefix, contents);
+    // Return the full http answer to the calling function - Purpose: Give the adapter what it asked for
+    Some(format!("HTTP/1.1 {} OK\r\nContent-Type: application/xml\r\nContent-Length: {}\r\nConnection: keep-alive\r\n\r\n{}", if status == 200 { 200 } else { 404 }, document.len(), document).into_bytes())
+}
+
+// Define a function called adapter_endpoint taking a platform - Purpose: Give the address the adapter and the program should be pointed at, which for storage-testbench is a small relay that adds the ETag and Last-Modified headers the testbench omits
+pub fn adapter_endpoint(platform: Platform) -> &'static str {
+    // Conditional block: If this is not the testbench, then perform the following actions - Purpose: Every other emulator is used directly
+    if platform != Platform::GoogleTestbench {
+        // Return the emulator address to the calling function - Purpose: Use it as it is
+        return platform_endpoint(platform);
+    }
+    // Create the one-time holder - Purpose: Start the relay once and keep it for the whole test run
+    static RELAY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    // Start the relay once - Purpose: Share it between all checks
+    RELAY.get_or_init(|| start_counting_relay(testbench_host(), true).0).as_str()
 }
 
 // Define a function called replace_bytes taking bytes, a pattern, and a replacement - Purpose: Swap every copy of a pattern inside a byte buffer
